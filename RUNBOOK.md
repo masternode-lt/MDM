@@ -1,0 +1,266 @@
+# RUNBOOK — MDM sprendimo operacinės procedūros
+
+Šis runbook'as skirtas LKT IT operacijų komandai ir MASTERNODE
+diegimo inžinieriams. Visos komandos vykdomos iš repo šaknies
+ant Linux/macOS host'o su Docker Engine + Compose v2.
+
+---
+
+## 0. Prielaidos
+
+- Docker Engine ≥ 24, Docker Compose ≥ 2.20
+- 4 vCPU, 8 GB RAM, 50 GB SSD
+- Domain'as su DNS A įrašu (production) arba `localhost` (dev)
+- Outbound HTTPS į `*.googleapis.com` (AMAPI production režime)
+- Outbound HTTPS į `*.ingest.monitor.azure.com` (Sentinel forwarding,
+  FOLLOWUP fazė)
+
+---
+
+## 1. Pirmas paleidimas
+
+```bash
+# 1. Klonuokite repo
+git clone <repo-url> /opt/mdm && cd /opt/mdm
+
+# 2. Sugeneruokite .env (automatiškai prirašo secrets)
+make env
+
+# 3. Patikrinkite .env — užpildykite SMTP, DOMAIN, ACME_EMAIL produkcijai
+nano .env
+
+# 4. Inicializuokite
+make init
+
+# 5. Paleiskite
+make up
+
+# 6. Patikrinkite
+make ps
+curl -k https://localhost/healthz
+curl -k https://localhost/readyz
+```
+
+Pirmas SUPER_ADMIN slaptažodis spausdinamas į `backend` container'io
+logą **vieną kartą**. Pažymėkite jį ir nedelsiant prisijungę pakeiskite
+(per UI: Profilis → Keisti slaptažodį).
+
+---
+
+## 2. Kasdienės operacijos
+
+| Veiksmas                               | Komanda                                      |
+|----------------------------------------|----------------------------------------------|
+| Paleisti                               | `make up`                                    |
+| Sustabdyti                             | `make down`                                  |
+| Sekti logus                            | `make logs`                                  |
+| Servisų būsena                         | `make ps`                                    |
+| Backend tik                            | `docker compose logs -f backend`             |
+| Postgres shell                         | `docker compose exec postgres psql -U mdm`   |
+| Redis CLI                              | `docker compose exec redis redis-cli`        |
+| Pereiti į backend container'į          | `docker compose exec backend sh`             |
+| Rankinis backup                        | `make backup`                                |
+| Atstatyti                              | `make restore F=backup-20260511-020000.sql.gpg` |
+| Audit eksportas                        | `make audit-export TENANT=lkt-test`          |
+| Migracijos                             | `make migrate`                               |
+| SBOM                                   | `make sbom`                                  |
+
+---
+
+## 3. Tenant valdymas
+
+### 3.1 Naujas tenant
+
+Per UI (SUPER_ADMIN sesija): **Platforma → Tenantai → Pridėti**
+
+Per API:
+```bash
+TOKEN=$(./scripts/get-superadmin-token.sh)
+curl -k -X POST https://localhost/api/platform/tenants \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"slug":"lkt-prod","name":"Lietuvos kalėjimų tarnyba"}'
+```
+
+Tai sukurs:
+- `tenant_lkt_prod` PostgreSQL schemą
+- Visas tenant lenteles (users, devices, policies, audit_log, ...)
+- `app_user` rolę su `REVOKE UPDATE,DELETE ON audit_log`
+- BullMQ namespace'ą
+
+### 3.2 Tenant ištrynimas
+
+**ATSARGIAI.** Negrąžinama operacija (saugiklis: backup ir audit
+eksportas privalomi).
+
+```bash
+make backup
+make audit-export TENANT=<slug>
+# Tada per UI: Platforma → Tenantai → <tenant> → Ištrinti
+```
+
+---
+
+## 4. Vartotojai
+
+### 4.1 MFA reset
+
+Vartotojas pametė TOTP įrenginį:
+
+```bash
+# Per backend container'į
+docker compose exec backend node -e "
+  require('./dist/scripts/admin-reset-mfa.js')('user@email.lt', 'lkt-test')
+"
+```
+Vartotojas kitą kartą įsiloginęs bus priverstas iš naujo nustatyti MFA.
+
+### 4.2 Account unlock
+
+5+ nesėkmingi loginai užrakino paskyrą 15 min:
+```bash
+docker compose exec backend node -e "
+  require('./dist/scripts/admin-unlock-user.js')('user@email.lt', 'lkt-test')
+"
+```
+Audit log fiksuoja unlock'ą su admin actor.
+
+---
+
+## 5. Įrenginiai
+
+### 5.1 QR enrollment
+
+UI: **Įrenginiai → Įdiegti naują → Generuoti QR**
+- Galiojimo trukmė (default 1 val.)
+- One-time / multi-use
+- Atsisiunčiamas PNG arba spausdinamas A4 PDF
+
+### 5.2 Komandos
+
+UI: **Įrenginys → Veiksmai → LOCK / REBOOT / WIPE / ...**
+
+Komanda patenka į `device-commands` BullMQ queue, vykdoma asinchroniškai
+(retry 5 kartus exponential backoff). Status: `PENDING → IN_PROGRESS →
+COMPLETED | FAILED`.
+
+DLQ peržiūra:
+```bash
+docker compose exec backend node scripts/list-dlq.js device-commands
+```
+
+---
+
+## 6. Backup ir DR
+
+Automatiškai kasdien 02:00 (UTC) per `backup` container'į.
+Failai `/var/lib/docker/volumes/mdm_backup-data/_data/`.
+
+### 6.1 Off-site replikacija (rekomenduojama)
+
+```bash
+# rsync į atskirą LKT NAS arba S3-compatible storage
+rsync -avz --remove-source-files /var/lib/docker/volumes/mdm_backup-data/_data/ \
+       backup-server.lkt.lt:/backups/mdm/
+```
+
+Tai rekomenduojama įvykdyti per host cron, ne aplikacijoje
+(žr. `docs/dr-planas.md`).
+
+### 6.2 Atstatymo testas
+
+Privalomas kas mėnesį (žr. `docs/backup-testing-log.md`):
+```bash
+# Sukuriame testinę DB
+docker compose run --rm -e PGDATABASE=mdm_restore_test postgres createdb -U mdm mdm_restore_test
+# Atstatome į ją
+make restore F=backup-XXX.sql.gpg
+# Validuojam — kiek tenant'ų, kiek audit įrašų
+```
+
+---
+
+## 7. Atnaujinimai
+
+Žr. `docs/atnaujinimu-procedura.md` pilną proceso aprašymą.
+
+Trumpa sekvencija:
+```bash
+git pull
+make backup
+make build
+make migrate
+make up
+make logs   # patikrinti pirmų 60 sek
+curl -k https://localhost/readyz
+```
+
+---
+
+## 8. Saugumo įvykiai
+
+### 8.1 Įtariama kompromitacija (incidentas)
+
+1. **NEDELSIANT** įjungti read-only režimą (env: `MAINTENANCE_MODE=true`,
+   restart backend)
+2. `make audit-export TENANT=<visi>` — atminties įrodymo eksportas
+3. Backup įrodymas: nukopijuokite paskutinį backup į forensics storage
+4. Pranešti NKSC per 24 val. early warning + 72 val. incident notification
+   (žr. `docs/incidentu-procedura.md`)
+5. Surinkti container logus: `docker compose logs --since 24h > forensics-$(date +%F).log`
+
+### 8.2 Slaptažodžio brute force
+
+Account lockout veikia automatiškai. Audit kategorija `SECURITY_EVENT`
+fiksuoja kiekvieną failed login + lockout. SIEM forwarding (FOLLOWUP)
+auto-alert'ina SOC.
+
+### 8.3 Secrets kompromitacija
+
+Žr. `docs/raktu-rotacija.md` pilną procedūrą rotuoti:
+- `ENCRYPTION_KEY` (reikalauja re-encryption migracijos)
+- `JWT_ACCESS_SECRET` + `JWT_REFRESH_SECRET` (visi vartotojai bus
+  iškrauti, turi iš naujo login'tis)
+- DB password'as
+- Backup GPG raktas
+
+---
+
+## 9. Stebėsena ir health
+
+- `https://localhost/healthz` — liveness (200 jei backend kviečia
+  HTTP serverį)
+- `https://localhost/readyz` — readiness (200 jei DB + Redis ping'as
+  OK)
+- Per-tenant statistika — UI `/platform/dashboard`
+- BullMQ būsena — UI `/platform/queues` arba `make queue-stats`
+
+Integracija su Prometheus rekomenduojama production'ui — žr.
+`docs/diegimas.md` "Monitoring".
+
+---
+
+## 10. Trikčių šalinimas
+
+Detaliai — `docs/trikciu-salinimas.md`. Greitos diagnostikos komandos:
+
+```bash
+# Visi servisai healthy?
+make ps
+
+# DB pasiekiama?
+docker compose exec postgres pg_isready -U mdm
+
+# Redis?
+docker compose exec redis redis-cli ping
+
+# Backend ar atsako?
+docker compose exec backend wget -qO- http://localhost:3000/healthz
+
+# Caddy log'ai (TLS, ACME, reverse proxy)
+docker compose logs caddy --tail 50
+
+# Disk usage
+docker system df
+df -h /var/lib/docker
+```

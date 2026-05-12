@@ -1,0 +1,17 @@
+node_modules
+dist
+coverage
+.git
+.gitignore
+.env
+.env.*
+*.log
+npm-debug.log*
+Dockerfile
+.dockerignore
+.eslintrc.js
+.prettierrc
+test
+*.spec.ts
+*.test.ts
+README.md

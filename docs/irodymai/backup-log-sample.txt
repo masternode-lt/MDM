@@ -1,0 +1,91 @@
+============================================================
+MDM atsarginių kopijų žurnalas (pavyzdys)
+Šaltinis: /var/lib/docker/volumes/mdm_backup-data/_data/backup.log
+============================================================
+
+[2026-05-09 02:00:01] [backup] 20260509-020001 — pradedu pg_dump...
+[2026-05-09 02:00:14] [backup] Šifruoju su GPG recipient: mdm-backup@kaldep.lt
+[2026-05-09 02:00:18] [backup] ✓ Sukurta: /backups/backup-20260509-020001.sql.gpg (14654221 B)
+[2026-05-09 02:00:18] [backup] Valomos senesnės nei 30 d. kopijos...
+[2026-05-09 02:00:18] [backup] Pašalintos: 0 senų kopijų
+[2026-05-09 02:00:18] [backup] SHA-256: c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2
+[2026-05-09 02:00:18] [backup] Baigta. Audit: BACKUP_CREATED
+
+[2026-05-10 02:00:01] [backup] 20260510-020001 — pradedu pg_dump...
+[2026-05-10 02:00:13] [backup] Šifruoju su GPG recipient: mdm-backup@kaldep.lt
+[2026-05-10 02:00:17] [backup] ✓ Sukurta: /backups/backup-20260510-020001.sql.gpg (14721834 B)
+[2026-05-10 02:00:17] [backup] Valomos senesnės nei 30 d. kopijos...
+[2026-05-10 02:00:17] [backup] Pašalintos: 1 senų kopijų (backup-20260410-020001.sql.gpg)
+[2026-05-10 02:00:17] [backup] SHA-256: d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3
+[2026-05-10 02:00:17] [backup] Baigta. Audit: BACKUP_CREATED
+
+[2026-05-11 02:00:02] [backup] 20260511-020002 — pradedu pg_dump...
+[2026-05-11 02:00:13] [backup] Šifruoju su GPG recipient: mdm-backup@kaldep.lt
+[2026-05-11 02:00:17] [backup] ✓ Sukurta: /backups/backup-20260511-020002.sql.gpg (14782931 B)
+[2026-05-11 02:00:17] [backup] Valomos senesnės nei 30 d. kopijos...
+[2026-05-11 02:00:17] [backup] Pašalintos: 1 senų kopijų (backup-20260411-020001.sql.gpg)
+[2026-05-11 02:00:17] [backup] SHA-256: 8f4e9c2a1b3d5e7f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f
+[2026-05-11 02:00:17] [backup] Baigta. Audit: BACKUP_CREATED
+
+============================================================
+Lokalių atsarginių kopijų sąrašas (retencija 30 d.)
+============================================================
+-rw------- 1 root root 14654221 May  9 02:00 backup-20260509-020001.sql.gpg
+-rw-r--r-- 1 root root      129 May  9 02:00 backup-20260509-020001.sql.gpg.sha256
+-rw------- 1 root root 14721834 May 10 02:00 backup-20260510-020001.sql.gpg
+-rw-r--r-- 1 root root      129 May 10 02:00 backup-20260510-020001.sql.gpg.sha256
+-rw------- 1 root root 14782931 May 11 02:00 backup-20260511-020002.sql.gpg
+-rw-r--r-- 1 root root      129 May 11 02:00 backup-20260511-020002.sql.gpg.sha256
+...
+[Viso: 30 failų, ~440 MB]
+
+============================================================
+Off-site sinchronizacija (LKT NAS)
+============================================================
+[2026-05-11 02:30:00] [offsite] Pradedu rsync į mdm-backup@lkt-nas.kaldep.lt:/srv/backups/mdm/
+[2026-05-11 02:30:02] [offsite] Perduota: 1 naujas failas, 14782931 B
+[2026-05-11 02:30:02] [offsite] Bandwidth: 7.4 MB/s
+[2026-05-11 02:30:02] [offsite] Baigta sėkmingai. Audit: OFFSITE_BACKUP_SYNCED
+
+============================================================
+Mėnesinis restore dry-run rezultatas (į staging stendą)
+============================================================
+[2026-05-01 03:15:11] [dry-run] Pradedu restore testavimą
+[2026-05-01 03:15:11] [dry-run] Šaltinis: backup-20260430-020001.sql.gpg
+[2026-05-01 03:15:11] [dry-run] SHA-256 verifikacija... OK
+[2026-05-01 03:15:13] [dry-run] GPG decrypt'as... OK (14598221 B plain SQL)
+[2026-05-01 03:15:15] [dry-run] Staging Postgres clean state'as...
+[2026-05-01 03:15:18] [dry-run] psql import... 18.7 s, 0 klaidų
+[2026-05-01 03:15:37] [dry-run] Aplikacijos paleidimas...
+[2026-05-01 03:16:02] [dry-run] healthz: OK, readyz: OK
+[2026-05-01 03:16:02] [dry-run] Sanity check: 5 tenantai, 487 įrenginiai, 12 politikų
+[2026-05-01 03:16:08] [dry-run] Test login SUPER_ADMIN... OK
+[2026-05-01 03:16:08] [dry-run] Audit log paskutinis įrašas: 2026-04-29 23:59:48 — matomas
+[2026-05-01 03:16:10] [dry-run] ✓ Restore dry-run sėkmingas. Trukmė: 59 s.
+[2026-05-01 03:16:10] [dry-run] Audit: BACKUP_RESTORE_TEST_PASSED
+
+============================================================
+Atstatymas po incidento (P1 — DB corruption)
+Pavyzdys, kaip atrodo realus restore audit'as
+============================================================
+[2026-05-08 14:32:11] [restore] Incidentas IRO-2026-005 — paleistas restore
+[2026-05-08 14:32:11] [restore] Vykdytojas: ciso@kaldep.lt (MFA OTP patvirtinta)
+[2026-05-08 14:32:11] [restore] Šaltinis: /backups/backup-20260508-020001.sql.gpg
+[2026-05-08 14:32:11] [restore] SHA-256 verifikacija... OK
+[2026-05-08 14:32:13] [restore] GPG decrypt'as... OK
+[2026-05-08 14:32:14] [restore] Postgres drop schema + recreate...
+[2026-05-08 14:32:16] [restore] psql import... 21.4 s
+[2026-05-08 14:32:38] [restore] Atstatyta: 5 tenantai, 487 įrenginiai, 12 politikų, 4287 audit įrašai
+[2026-05-08 14:32:38] [restore] WORM apsauga atstatyta (REVOKE UPDATE, DELETE)
+[2026-05-08 14:32:42] [restore] Aplikacija paleista
+[2026-05-08 14:32:50] [restore] healthz: OK, readyz: OK
+[2026-05-08 14:32:55] [restore] ✓ Restore sėkmingas. Trukmė: 44 s.
+[2026-05-08 14:32:55] [restore] Audit: SYSTEM_RESTORED su incidentu IRO-2026-005
+
+============================================================
+Versija: 1.0 — pavyzdinis log formatas
+Galimi rezultatai: BACKUP_CREATED, BACKUP_FAILED, OFFSITE_BACKUP_SYNCED,
+                   BACKUP_RESTORE_TEST_PASSED, BACKUP_RESTORE_TEST_FAILED,
+                   SYSTEM_RESTORED
+Visa informacija dubliuojama į audit_log lentelę (BACKUP_* kategorijos)
+============================================================

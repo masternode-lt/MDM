@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://mdm.local/schemas/amapi-policy.schema.json",
+  "title": "Android Management API Policy (sub-schema)",
+  "description": "Supaprastinta Google AMAPI Policy schema — svarbiausi laukai. Pilna referencija: https://developers.google.com/android/management/reference/rest/v1/enterprises.policies",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "name": { "type": "string" },
+    "applications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["packageName", "installType"],
+        "properties": {
+          "packageName": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_.]*$" },
+          "installType": {
+            "type": "string",
+            "enum": ["INSTALL_TYPE_UNSPECIFIED", "PREINSTALLED", "FORCE_INSTALLED", "BLOCKED", "AVAILABLE", "REQUIRED_FOR_SETUP", "KIOSK"]
+          },
+          "defaultPermissionPolicy": {
+            "type": "string",
+            "enum": ["PERMISSION_POLICY_UNSPECIFIED", "PROMPT", "GRANT", "DENY"]
+          },
+          "lockTaskAllowed": { "type": "boolean" },
+          "managedConfiguration": { "type": "object" },
+          "permissionGrants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "permission": { "type": "string" },
+                "policy": { "type": "string", "enum": ["PROMPT", "GRANT", "DENY"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "passwordRequirements": {
+      "type": "object",
+      "properties": {
+        "passwordMinimumLength": { "type": "integer", "minimum": 4, "maximum": 16 },
+        "passwordQuality": {
+          "type": "string",
+          "enum": ["PASSWORD_QUALITY_UNSPECIFIED", "BIOMETRIC_WEAK", "SOMETHING", "NUMERIC", "NUMERIC_COMPLEX", "ALPHABETIC", "ALPHANUMERIC", "COMPLEX"]
+        },
+        "passwordHistoryLength": { "type": "integer" },
+        "passwordExpirationTimeout": { "type": "string" },
+        "maximumFailedPasswordsForWipe": { "type": "integer" }
+      }
+    },
+    "passwordPolicies": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "kioskCustomization": {
+      "type": "object",
+      "properties": {
+        "powerButtonActions": { "type": "string", "enum": ["POWER_BUTTON_ACTIONS_UNSPECIFIED", "POWER_BUTTON_AVAILABLE", "POWER_BUTTON_BLOCKED"] },
+        "systemErrorWarnings": { "type": "string", "enum": ["SYSTEM_ERROR_WARNINGS_UNSPECIFIED", "ERROR_AND_WARNINGS_ENABLED", "ERROR_AND_WARNINGS_MUTED"] },
+        "systemNavigation": { "type": "string", "enum": ["SYSTEM_NAVIGATION_UNSPECIFIED", "NAVIGATION_ENABLED", "NAVIGATION_DISABLED", "HOME_BUTTON_ONLY"] },
+        "statusBar": { "type": "string", "enum": ["STATUS_BAR_UNSPECIFIED", "NOTIFICATIONS_AND_SYSTEM_INFO_ENABLED", "NOTIFICATIONS_AND_SYSTEM_INFO_DISABLED", "SYSTEM_INFO_ONLY"] },
+        "deviceSettings": { "type": "string", "enum": ["DEVICE_SETTINGS_UNSPECIFIED", "SETTINGS_ACCESS_ALLOWED", "SETTINGS_ACCESS_BLOCKED"] }
+      }
+    },
+    "persistentPreferredActivities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "receiverActivity": { "type": "string" },
+          "actions": { "type": "array", "items": { "type": "string" } },
+          "categories": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "cameraDisabled": { "type": "boolean" },
+    "microphoneAccess": { "type": "string" },
+    "bluetoothDisabled": { "type": "boolean" },
+    "usbDataAccessDisabled": { "type": "boolean" },
+    "factoryResetDisabled": { "type": "boolean" },
+    "safeBootDisabled": { "type": "boolean" },
+    "screenCaptureDisabled": { "type": "boolean" },
+    "installUnknownSourcesAllowed": { "type": "boolean" },
+    "addUserDisabled": { "type": "boolean" },
+    "adjustVolumeDisabled": { "type": "boolean" },
+    "locationMode": { "type": "string", "enum": ["LOCATION_MODE_UNSPECIFIED", "HIGH_ACCURACY", "SENSORS_ONLY", "BATTERY_SAVING", "OFF"] },
+    "systemUpdate": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["SYSTEM_UPDATE_TYPE_UNSPECIFIED", "AUTOMATIC", "WINDOWED", "POSTPONE"] },
+        "startMinutes": { "type": "integer", "minimum": 0, "maximum": 1440 },
+        "endMinutes": { "type": "integer", "minimum": 0, "maximum": 1440 }
+      }
+    },
+    "networkConfigurations": { "type": "array" },
+    "openNetworkConfiguration": { "type": "object" },
+    "wifiConfigDisabled": { "type": "boolean" },
+    "alwaysOnVpnPackage": {
+      "type": "object",
+      "properties": {
+        "packageName": { "type": "string" },
+        "lockdownEnabled": { "type": "boolean" }
+      }
+    }
+  }
+}

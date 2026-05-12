@@ -1,0 +1,578 @@
+{
+  "app": {
+    "name": "MDM",
+    "fullName": "Mobiliųjų įrenginių valdymas",
+    "tagline": "Lietuvos kalėjimų tarnyba",
+    "loading": "Kraunama...",
+    "empty": "Įrašų nėra",
+    "error": "Klaida",
+    "refresh": "Atnaujinti",
+    "save": "Išsaugoti",
+    "cancel": "Atšaukti",
+    "confirm": "Patvirtinti",
+    "delete": "Ištrinti",
+    "edit": "Redaguoti",
+    "create": "Sukurti",
+    "back": "Grįžti",
+    "next": "Toliau",
+    "previous": "Atgal",
+    "search": "Ieškoti",
+    "close": "Uždaryti",
+    "yes": "Taip",
+    "no": "Ne",
+    "actions": "Veiksmai",
+    "details": "Detalės",
+    "download": "Atsisiųsti",
+    "copy": "Kopijuoti",
+    "copied": "Nukopijuota",
+    "filters": "Filtrai",
+    "clear": "Išvalyti",
+    "apply": "Pritaikyti",
+    "submit": "Pateikti",
+    "language": "Kalba",
+    "languageLt": "Lietuvių",
+    "languageEn": "Anglų"
+  },
+  "nav": {
+    "dashboard": "Pradžia",
+    "devices": "Įrenginiai",
+    "policies": "Politikos",
+    "apps": "Programos",
+    "users": "Vartotojai",
+    "audit": "Auditas",
+    "enrollment": "Įregistravimas",
+    "profile": "Profilis",
+    "platform": "Platforma",
+    "platformTenants": "Tenantai",
+    "platformDashboard": "Platforminis dashboard'as",
+    "logout": "Atsijungti"
+  },
+  "login": {
+    "title": "Prisijungimas",
+    "subtitle": "Įveskite savo prisijungimo duomenis",
+    "email": "El. paštas",
+    "emailPlaceholder": "vardas@pavarde.lt",
+    "password": "Slaptažodis",
+    "passwordPlaceholder": "Slaptažodis",
+    "submit": "Prisijungti",
+    "submitting": "Jungiamasi...",
+    "forgotPassword": "Pamiršote slaptažodį?",
+    "errors": {
+      "emailRequired": "Įveskite el. pašto adresą",
+      "emailInvalid": "Neteisingas el. pašto formatas",
+      "passwordRequired": "Įveskite slaptažodį",
+      "invalidCredentials": "Neteisingas el. paštas arba slaptažodis",
+      "accountLocked": "Paskyra užrakinta dėl per daug nesėkmingų bandymų. Bandykite po 15 minučių.",
+      "rateLimited": "Per daug bandymų. Pabandykite vėliau.",
+      "generic": "Prisijungti nepavyko. Bandykite dar kartą."
+    }
+  },
+  "mfa": {
+    "setup": {
+      "title": "Dviejų veiksnių autentifikacija (MFA)",
+      "description": "Skenuokite QR kodą su Google Authenticator, Microsoft Authenticator ar kita TOTP suderinama programa.",
+      "scanQr": "Skenuokite QR kodą",
+      "manualEntry": "Arba įveskite kodą rankiniu būdu:",
+      "secretLabel": "Slaptažodis (slaptas raktas)",
+      "verifyTitle": "Įveskite 6 skaitmenų kodą iš programos",
+      "codeLabel": "Patvirtinimo kodas",
+      "codePlaceholder": "123456",
+      "complete": "Baigti nustatymą",
+      "completing": "Aktyvuojama...",
+      "success": "MFA sėkmingai aktyvuotas",
+      "required": "Jūsų rolei privalomas MFA. Užbaikite nustatymą tęsdami."
+    },
+    "verify": {
+      "title": "Patvirtinimas",
+      "description": "Įveskite 6 skaitmenų kodą iš autentifikacijos programos",
+      "codeLabel": "Kodas",
+      "submit": "Patvirtinti",
+      "submitting": "Tikrinama...",
+      "errors": {
+        "invalidCode": "Neteisingas kodas. Bandykite dar kartą.",
+        "expired": "Kodas pasibaigė. Įveskite naują."
+      }
+    }
+  },
+  "session": {
+    "idleWarningTitle": "Sesija netrukus baigsis",
+    "idleWarningBody": "Dėl neaktyvumo būsite atjungti po {{seconds}} s. Spauskite \"Pratęsti\" jei norite tęsti darbą.",
+    "extend": "Pratęsti",
+    "logoutNow": "Atsijungti",
+    "expired": "Jūsų sesija baigėsi. Prisijunkite iš naujo."
+  },
+  "dashboard": {
+    "title": "Pradžia",
+    "welcome": "Sveiki, {{name}}",
+    "stats": {
+      "devices": "Įrenginiai",
+      "online": "Prisijungę",
+      "offline": "Atsijungę",
+      "nonCompliant": "Neatitinkantys",
+      "policies": "Politikos",
+      "users": "Vartotojai",
+      "tenants": "Tenantai"
+    },
+    "recentActivity": "Paskutinė veikla",
+    "quickActions": "Greitieji veiksmai",
+    "createPolicy": "Sukurti politiką",
+    "enrollDevice": "Įregistruoti įrenginį",
+    "viewAudit": "Peržiūrėti auditą"
+  },
+  "tenants": {
+    "title": "Tenantai",
+    "subtitle": "Platformoje veikiantys tenantai",
+    "create": "Pridėti tenantą",
+    "edit": "Redaguoti tenantą",
+    "form": {
+      "name": "Pavadinimas",
+      "namePlaceholder": "Pvz. Lietuvos kalėjimų tarnyba",
+      "slug": "Identifikatorius (slug)",
+      "slugPlaceholder": "lkt-test",
+      "slugHint": "Mažosios raidės, skaitmenys, brūkšneliai. Pakeisti negalima.",
+      "contactEmail": "Kontaktinis el. paštas",
+      "contactEmailPlaceholder": "admin@tenant.lt",
+      "active": "Aktyvus"
+    },
+    "table": {
+      "name": "Pavadinimas",
+      "slug": "Slug",
+      "users": "Vartotojai",
+      "devices": "Įrenginiai",
+      "created": "Sukurta",
+      "status": "Būsena"
+    },
+    "status": {
+      "active": "Aktyvus",
+      "inactive": "Neaktyvus",
+      "suspended": "Sustabdytas"
+    },
+    "deleteConfirm": "Ar tikrai norite ištrinti tenantą \"{{name}}\"? Šis veiksmas yra negrąžinamas.",
+    "errors": {
+      "slugTaken": "Toks identifikatorius jau naudojamas",
+      "createFailed": "Nepavyko sukurti tenanto",
+      "updateFailed": "Nepavyko atnaujinti tenanto",
+      "deleteFailed": "Nepavyko ištrinti tenanto"
+    },
+    "select": "Pasirinkite tenantą"
+  },
+  "users": {
+    "title": "Vartotojai",
+    "subtitle": "Tenant'o vartotojų valdymas",
+    "create": "Pridėti vartotoją",
+    "edit": "Redaguoti vartotoją",
+    "form": {
+      "email": "El. paštas",
+      "firstName": "Vardas",
+      "lastName": "Pavardė",
+      "role": "Rolė",
+      "active": "Aktyvus",
+      "mfaEnforced": "Privaloma MFA",
+      "tempPassword": "Laikinas slaptažodis",
+      "tempPasswordHint": "Vartotojas privalės jį pakeisti pirmojo prisijungimo metu"
+    },
+    "table": {
+      "email": "El. paštas",
+      "name": "Vardas pavardė",
+      "role": "Rolė",
+      "mfa": "MFA",
+      "lastLogin": "Paskutinis prisijungimas",
+      "status": "Būsena"
+    },
+    "roles": {
+      "SUPER_ADMIN": "Platformos administratorius",
+      "TENANT_ADMIN": "Tenant'o administratorius",
+      "TENANT_OPERATOR": "Operatorius",
+      "TENANT_VIEWER": "Stebėtojas"
+    },
+    "mfaStatus": {
+      "enabled": "Įjungta",
+      "disabled": "Išjungta",
+      "required": "Privaloma"
+    },
+    "resetPassword": "Atstatyti slaptažodį",
+    "disableMfa": "Išjungti MFA",
+    "deleteConfirm": "Ar tikrai norite ištrinti vartotoją {{email}}?",
+    "errors": {
+      "emailTaken": "Toks el. paštas jau naudojamas",
+      "weakPassword": "Slaptažodis per silpnas. Reikia min. 14 simbolių, didžiųjų, mažųjų raidžių, skaičių ir specialių simbolių.",
+      "createFailed": "Nepavyko sukurti vartotojo",
+      "updateFailed": "Nepavyko atnaujinti vartotojo"
+    }
+  },
+  "devices": {
+    "title": "Įrenginiai",
+    "subtitle": "Valdomi Android įrenginiai",
+    "table": {
+      "name": "Pavadinimas",
+      "model": "Modelis",
+      "imei": "IMEI",
+      "serial": "Serijos nr.",
+      "os": "OS",
+      "battery": "Baterija",
+      "lastSync": "Paskutinis sinch.",
+      "policy": "Politika",
+      "compliance": "Atitikimas",
+      "status": "Būsena"
+    },
+    "status": {
+      "active": "Veikiantis",
+      "inactive": "Neaktyvus",
+      "provisioning": "Diegiamas",
+      "lost": "Pamestas",
+      "wiped": "Ištrintas",
+      "disabled": "Išjungtas"
+    },
+    "compliance": {
+      "compliant": "Atitinka",
+      "nonCompliant": "Neatitinka",
+      "unknown": "Nežinoma"
+    },
+    "detail": {
+      "tabs": {
+        "overview": "Apžvalga",
+        "policy": "Politika",
+        "actions": "Veiksmai",
+        "audit": "Auditas",
+        "diagnostics": "Diagnostika"
+      },
+      "overview": {
+        "hardware": "Aparatūra",
+        "software": "Programinė įranga",
+        "network": "Tinklas",
+        "storage": "Atmintis",
+        "battery": "Baterijos lygis",
+        "lastSync": "Paskutinis sinchronizavimas",
+        "enrolledAt": "Įregistravimas",
+        "osVersion": "OS versija",
+        "patchLevel": "Saugumo atnaujinimas",
+        "manufacturer": "Gamintojas",
+        "model": "Modelis",
+        "imei": "IMEI",
+        "serial": "Serijos numeris",
+        "wifiSsid": "Wi-Fi SSID",
+        "ipAddress": "IP adresas",
+        "totalStorage": "Bendra atmintis",
+        "freeStorage": "Laisva atmintis"
+      },
+      "policy": {
+        "applied": "Priskirta politika",
+        "applyStatus": "Pritaikymo būsena",
+        "lastApplied": "Paskutinis pritaikymas",
+        "pendingChanges": "Laukiantys pakeitimai"
+      },
+      "diagnostics": {
+        "title": "Diagnostiniai duomenys",
+        "logsHint": "Pasirinkite veiksmą diagnostikos surinkimui",
+        "requestLogs": "Užklausti įvykių logų",
+        "requestBugreport": "Užklausti bug-report"
+      }
+    },
+    "commands": {
+      "title": "Įrenginio komandos",
+      "subtitle": "Operacija bus įrašyta į audito žurnalą",
+      "LOCK": "Užrakinti",
+      "REBOOT": "Perkrauti",
+      "WIPE": "Atstatyti gamyklinius nustatymus",
+      "RESET_PASSWORD": "Atstatyti slaptažodį",
+      "RELINQUISH_OWNERSHIP": "Atsisakyti valdymo",
+      "CLEAR_APP_DATA": "Išvalyti programos duomenis",
+      "START_LOST_MODE": "Įjungti pamesto įrenginio režimą",
+      "STOP_LOST_MODE": "Išjungti pamesto įrenginio režimą",
+      "issuing": "Siunčiama komanda...",
+      "issued": "Komanda išsiųsta",
+      "failed": "Komanda nepavyko",
+      "confirmTitle": "Patvirtinti veiksmą: {{action}}",
+      "confirmBodyDestructive": "Šis veiksmas yra negrąžinamas. Įveskite savo vartotojo vardą patvirtinimui ir nurodykite priežastį.",
+      "confirmBody": "Įveskite priežastį, kuri bus įrašyta audito žurnale.",
+      "reason": "Priežastis",
+      "reasonPlaceholder": "Pvz., paskirstymas kitam vartotojui",
+      "confirmUsername": "Patvirtinkite įvedant savo vartotojo vardą",
+      "newPassword": "Naujas slaptažodis",
+      "newPasswordHint": "Paliekant tuščią — bus sugeneruotas atsitiktinis"
+    },
+    "deleteConfirm": "Ar tikrai norite pašalinti įrenginį {{name}} iš tenanto?"
+  },
+  "policies": {
+    "title": "Politikos",
+    "subtitle": "Įrenginių politikos ir kiosk konfigūracijos",
+    "create": "Sukurti politiką",
+    "edit": "Redaguoti politiką",
+    "duplicate": "Dublikuoti",
+    "table": {
+      "name": "Pavadinimas",
+      "type": "Tipas",
+      "devices": "Įrenginiai",
+      "updated": "Atnaujinta",
+      "version": "Versija"
+    },
+    "types": {
+      "KIOSK": "Kiosk",
+      "FULLY_MANAGED": "Pilnai valdomas",
+      "WORK_PROFILE": "Darbo profilis"
+    },
+    "builder": {
+      "tabs": {
+        "general": "Bendra",
+        "apps": "Programos",
+        "restrictions": "Apribojimai",
+        "security": "Saugumas",
+        "network": "Tinklas",
+        "updates": "Atnaujinimai",
+        "preview": "Peržiūra (JSON)"
+      },
+      "general": {
+        "name": "Politikos pavadinimas",
+        "namePlaceholder": "Pvz., LKT Kiosk – naršyklė",
+        "description": "Aprašymas",
+        "type": "Politikos tipas"
+      },
+      "apps": {
+        "title": "Leidžiamos programos",
+        "subtitle": "Pasirinkite iš managed Google Play katalogo",
+        "kioskApp": "Pagrindinė kiosk programa",
+        "additionalApps": "Papildomos leidžiamos programos",
+        "addApp": "Pridėti programą",
+        "package": "Paketo pavadinimas",
+        "installType": "Diegimo tipas",
+        "installTypes": {
+          "FORCE_INSTALLED": "Privalomas",
+          "AVAILABLE": "Pasirenkamas",
+          "BLOCKED": "Užblokuotas",
+          "REQUIRED_FOR_SETUP": "Reikalingas paleidimo metu",
+          "KIOSK": "Kiosk pagrindinis"
+        }
+      },
+      "restrictions": {
+        "title": "Apribojimai",
+        "camera": "Kamera",
+        "bluetooth": "Bluetooth",
+        "usbDebugging": "USB derinimas",
+        "screenCapture": "Ekrano nuotraukos",
+        "factoryReset": "Vartotojo factory reset",
+        "installUnknownSources": "Nežinomų šaltinių diegimas",
+        "safeBoot": "Safe boot",
+        "addUser": "Naujų vartotojų pridėjimas",
+        "microphone": "Mikrofonas",
+        "location": "Lokacijos keitimas",
+        "enabled": "Leidžiama",
+        "disabled": "Užblokuota"
+      },
+      "security": {
+        "title": "Įrenginio atrakinimas",
+        "minPinLength": "Minimalus PIN ilgis",
+        "minPinLengthHint": "Nuo 6 iki 16 skaitmenų",
+        "biometricsAllowed": "Leisti biometrinį atrakinimą",
+        "passwordQuality": "Slaptažodžio kokybė",
+        "passwordQualities": {
+          "NUMERIC": "Skaitmenys",
+          "NUMERIC_COMPLEX": "Skaitmenys (sudėtingi)",
+          "ALPHABETIC": "Raidės",
+          "ALPHANUMERIC": "Raidės ir skaitmenys",
+          "COMPLEX": "Sudėtingas (mišrus)"
+        }
+      },
+      "network": {
+        "title": "Tinklas",
+        "allowedWifi": "Leistini Wi-Fi SSID",
+        "addSsid": "Pridėti SSID",
+        "ssidPlaceholder": "Pvz., LKT-Secure",
+        "vpnRequired": "Reikalauti VPN",
+        "vpnPackage": "VPN programa"
+      },
+      "updates": {
+        "title": "OS atnaujinimai",
+        "mode": "Režimas",
+        "modes": {
+          "AUTOMATIC": "Automatiškas",
+          "POSTPONE": "Atidedamas (30 d.)",
+          "WINDOWED": "Lange"
+        },
+        "windowStart": "Lango pradžia",
+        "windowEnd": "Lango pabaiga",
+        "windowHint": "Numatyta 02:00–05:00 vietos laiku"
+      },
+      "preview": {
+        "title": "AMAPI Policy JSON",
+        "subtitle": "Realiame laike formuojamas JSON, kuris bus išsiųstas į AMAPI"
+      },
+      "errors": {
+        "nameRequired": "Įveskite politikos pavadinimą",
+        "kioskAppRequired": "Pasirinkite kiosk programą",
+        "minPinTooShort": "PIN turi būti bent 6 skaitmenys",
+        "windowMissing": "Nurodykite lango pradžią ir pabaigą"
+      }
+    },
+    "deleteConfirm": "Ar tikrai norite ištrinti politiką \"{{name}}\"?"
+  },
+  "apps": {
+    "title": "Programų katalogas",
+    "subtitle": "Managed Google Play programos, prieinamos tenant'ui",
+    "addApp": "Pridėti programą",
+    "removeApp": "Pašalinti iš katalogo",
+    "table": {
+      "name": "Pavadinimas",
+      "package": "Paketo pavadinimas",
+      "version": "Versija",
+      "addedAt": "Pridėta"
+    },
+    "removeConfirm": "Ar tikrai pašalinti {{name}} iš katalogo?"
+  },
+  "enrollment": {
+    "title": "Įrenginių įregistravimas",
+    "subtitle": "QR kodai, Zero-touch ir masinis įregistravimas",
+    "qr": {
+      "generate": "Generuoti QR",
+      "generating": "Generuojama...",
+      "dialogTitle": "Įrenginio įregistravimo QR kodas",
+      "dialogDescription": "QR kodas galioja {{minutes}} min. Suskenuokite jį iš factory-reset būsenos įrenginio.",
+      "policy": "Pradinė politika",
+      "ttl": "Galiojimo trukmė",
+      "ttlMinutes": "{{count}} min",
+      "oneTime": "Vienkartinis (vienam įrenginiui)",
+      "downloadPng": "Atsisiųsti PNG",
+      "downloadPdf": "Atsisiųsti PDF instrukciją",
+      "instructions": {
+        "title": "Įrenginio paruošimo žingsniai",
+        "step1": "Atlikite gamyklinį atstatymą (Factory Reset) per Settings → Reset arba Recovery režimą.",
+        "step2": "Paleisties ekrane (welcome) palieskite ekraną 6 kartus toje pačioje vietoje.",
+        "step3": "Įrenginys pasiūlys QR kodo skaitytuvą. Prisijunkite prie Wi-Fi jei klausiama.",
+        "step4": "Nuskenuokite šį QR kodą.",
+        "step5": "Įrenginys automatiškai įdiegs Android Device Policy ir įregistruosis į MDM."
+      }
+    },
+    "bulk": {
+      "title": "Masinis įregistravimas (CSV)",
+      "subtitle": "Įkelkite CSV su IMEI/serial sąrašu — bus sugeneruota tokenų partija",
+      "upload": "Įkelti CSV",
+      "template": "Atsisiųsti CSV šabloną"
+    },
+    "zeroTouch": {
+      "title": "Zero-touch",
+      "subtitle": "Tenant'ui priskirti zero-touch įrenginiai užregistruojami automatiškai gavus elektros srovę",
+      "status": "Būsena",
+      "configured": "Sukonfigūruota",
+      "notConfigured": "Nesukonfigūruota"
+    }
+  },
+  "audit": {
+    "title": "Audito žurnalas",
+    "subtitle": "Pažymėti visi reikšmingi sistemos veiksmai (WORM)",
+    "filters": {
+      "from": "Nuo",
+      "to": "Iki",
+      "actor": "Vartotojas (el. paštas)",
+      "action": "Veiksmas",
+      "resourceType": "Objekto tipas",
+      "success": "Sėkmingi tik",
+      "failure": "Nesėkmingi tik",
+      "all": "Visi"
+    },
+    "table": {
+      "timestamp": "Laikas",
+      "actor": "Vartotojas",
+      "action": "Veiksmas",
+      "resourceType": "Objekto tipas",
+      "resourceId": "Objekto ID",
+      "ip": "IP",
+      "success": "Sėkminga",
+      "details": "Detalės"
+    },
+    "export": {
+      "open": "Eksportuoti",
+      "dialogTitle": "Audito žurnalo eksportas",
+      "dialogDescription": "Bus atsisiųsti du failai: duomenys ir SHA-256 manifest (chain-of-custody).",
+      "format": "Formatas",
+      "formatCsv": "CSV",
+      "formatJson": "JSON",
+      "includeManifest": "Įtraukti SHA-256 manifest",
+      "submit": "Atsisiųsti",
+      "submitting": "Generuojama..."
+    },
+    "actions": {
+      "LOGIN_SUCCESS": "Prisijungimas sėkmingas",
+      "LOGIN_FAILED": "Prisijungimas nepavyko",
+      "LOGOUT": "Atsijungimas",
+      "MFA_ENABLED": "MFA įjungtas",
+      "MFA_DISABLED": "MFA išjungtas",
+      "MFA_VERIFIED": "MFA patvirtintas",
+      "PASSWORD_CHANGED": "Slaptažodis pakeistas",
+      "PASSWORD_RESET": "Slaptažodis atstatytas",
+      "TENANT_CREATED": "Tenantas sukurtas",
+      "TENANT_UPDATED": "Tenantas atnaujintas",
+      "TENANT_DELETED": "Tenantas ištrintas",
+      "USER_CREATED": "Vartotojas sukurtas",
+      "USER_UPDATED": "Vartotojas atnaujintas",
+      "USER_DELETED": "Vartotojas ištrintas",
+      "ROLE_CHANGED": "Rolė pakeista",
+      "POLICY_CREATED": "Politika sukurta",
+      "POLICY_UPDATED": "Politika atnaujinta",
+      "POLICY_DELETED": "Politika ištrinta",
+      "DEVICE_ENROLLED": "Įrenginys įregistruotas",
+      "DEVICE_COMMAND_LOCK": "Komanda: užrakinti",
+      "DEVICE_COMMAND_REBOOT": "Komanda: perkrauti",
+      "DEVICE_COMMAND_WIPE": "Komanda: atstatyti gamyklą",
+      "DEVICE_COMMAND_RESET_PASSWORD": "Komanda: atstatyti slaptažodį",
+      "DEVICE_UNENROLLED": "Įrenginys išregistruotas",
+      "APP_CATALOG_ADDED": "Programa pridėta į katalogą",
+      "APP_CATALOG_REMOVED": "Programa pašalinta iš katalogo",
+      "AUDIT_EXPORTED": "Audito žurnalas eksportuotas",
+      "ACCOUNT_LOCKOUT": "Paskyra užrakinta",
+      "ENROLLMENT_TOKEN_CREATED": "Sukurtas įregistravimo žetonas",
+      "SETTINGS_CHANGED": "Pakeisti nustatymai"
+    },
+    "successYes": "Taip",
+    "successNo": "Ne",
+    "noEntries": "Audito įrašų pagal pasirinktus filtrus nėra"
+  },
+  "profile": {
+    "title": "Profilis",
+    "subtitle": "Jūsų vartotojo informacija ir saugumo nustatymai",
+    "info": "Informacija",
+    "security": "Saugumas",
+    "sessions": "Sesijos",
+    "changePassword": "Keisti slaptažodį",
+    "currentPassword": "Esamas slaptažodis",
+    "newPassword": "Naujas slaptažodis",
+    "newPasswordConfirm": "Pakartokite naują slaptažodį",
+    "passwordChanged": "Slaptažodis pakeistas",
+    "mfaTitle": "Dviejų veiksnių autentifikacija",
+    "mfaEnabled": "MFA įjungta",
+    "mfaDisabled": "MFA išjungta",
+    "enableMfa": "Įjungti MFA",
+    "activeSessions": "Aktyvios sesijos",
+    "revokeSession": "Nutraukti",
+    "revokeAllOther": "Nutraukti visas kitas sesijas"
+  },
+  "platformDashboard": {
+    "title": "Platforminis dashboard'as",
+    "subtitle": "Agreguota platformos statistika (be tenant turinio)",
+    "totalTenants": "Iš viso tenantų",
+    "activeTenants": "Aktyvių tenantų",
+    "totalDevices": "Iš viso įrenginių",
+    "totalUsers": "Iš viso vartotojų"
+  },
+  "errors": {
+    "unknown": "Įvyko nežinoma klaida",
+    "network": "Tinklo klaida. Patikrinkite ryšį.",
+    "unauthorized": "Nepakanka teisių šiam veiksmui",
+    "forbidden": "Prieiga draudžiama",
+    "notFound": "Įrašas nerastas",
+    "validation": "Patikrinkite formos laukus",
+    "serverError": "Vidinė serverio klaida",
+    "tryAgain": "Bandykite dar kartą"
+  },
+  "toast": {
+    "saved": "Įrašyta",
+    "deleted": "Ištrinta",
+    "created": "Sukurta",
+    "updated": "Atnaujinta",
+    "commandIssued": "Komanda išsiųsta",
+    "exportReady": "Eksportas baigtas — atsisiunčiama"
+  },
+  "notFound": {
+    "title": "Puslapis nerastas",
+    "description": "Puslapis, kurio ieškote, neegzistuoja arba buvo perkeltas.",
+    "back": "Grįžti į pradžią"
+  }
+}

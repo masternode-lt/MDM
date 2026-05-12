@@ -1,0 +1,90 @@
+# ============================================================
+# Caddy 2 konfigūracija — du profiliai per CADDY_PROFILE env
+#   local      → self-signed sertifikatas (dev/staging)
+#   production → ACME Let's Encrypt automatic (poreikia DOMAIN + ACME_EMAIL)
+# ============================================================
+
+{
+	# Globalūs nustatymai
+	admin off
+	auto_https disable_redirects
+
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+# ----------------- Bendras snippet'as visiems profiliams -----------------
+(common_headers) {
+	header {
+		# KSRA: stiprios saugumo antraštės
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		# Pašaliname server signature
+		-Server
+		-X-Powered-By
+	}
+}
+
+# Caddy defaultiniai ciphers jau yra stiprūs (AES-GCM, ChaCha20-Poly1305).
+# Vienintelė papildoma konfigūracija — minimali protokolo versija.
+# (Pastaba: ciphers / curves direktyvos nesuderinamos su `tls internal` ant
+# self-signed sertifikato — Caddy 2.7+ tuomet meta TLS internal alert. Todėl
+# local profilio TLS konfigūracija minimali.)
+
+(common_routing) {
+	# API ir Swagger
+	handle_path /api/* {
+		reverse_proxy backend:3000
+	}
+	handle /healthz {
+		reverse_proxy backend:3000
+	}
+	handle /readyz {
+		reverse_proxy backend:3000
+	}
+	# Visa kita — frontend SPA
+	handle {
+		reverse_proxy frontend:80
+	}
+}
+
+# ----------------- LOCAL profilis (self-signed, default) -----------------
+# `localhost` + `tls internal` — Caddy automatiškai generuoja self-signed
+# sertifikatą su internalia CA. Catch-all `:443` reikalingas IP'u prieigai.
+localhost, 127.0.0.1, mdm.localhost, mdm-caddy {
+	tls internal
+
+	import common_headers
+	import common_routing
+
+	log {
+		output stdout
+		format json
+		level INFO
+	}
+}
+
+# Catch-all kitiems hostname'ams (pvz., docker container hostname'as)
+:443 {
+	tls internal
+
+	import common_headers
+	import common_routing
+}
+
+# HTTP → HTTPS redirect
+:80 {
+	redir https://{host}{uri} permanent
+}
+
+# ----------------- PRODUCTION profilis (ACME) -----------------
+# Pastaba: production režime DOMAIN turi būti pasiekiamas iš interneto
+# ir ACME_EMAIL nustatytas. Aktyvuojama tik kai CADDY_PROFILE=production
+# per docker-compose override arba env substitution.
+# Jei reikia įjungti — papildomas Caddyfile-production failas, įkraunamas
+# per Caddy import direktyvą.

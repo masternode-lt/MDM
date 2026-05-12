@@ -1,0 +1,578 @@
+{
+  "app": {
+    "name": "MDM",
+    "fullName": "Mobile Device Management",
+    "tagline": "Lithuanian Prison Service",
+    "loading": "Loading...",
+    "empty": "No records",
+    "error": "Error",
+    "refresh": "Refresh",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "search": "Search",
+    "close": "Close",
+    "yes": "Yes",
+    "no": "No",
+    "actions": "Actions",
+    "details": "Details",
+    "download": "Download",
+    "copy": "Copy",
+    "copied": "Copied",
+    "filters": "Filters",
+    "clear": "Clear",
+    "apply": "Apply",
+    "submit": "Submit",
+    "language": "Language",
+    "languageLt": "Lithuanian",
+    "languageEn": "English"
+  },
+  "nav": {
+    "dashboard": "Home",
+    "devices": "Devices",
+    "policies": "Policies",
+    "apps": "Apps",
+    "users": "Users",
+    "audit": "Audit",
+    "enrollment": "Enrollment",
+    "profile": "Profile",
+    "platform": "Platform",
+    "platformTenants": "Tenants",
+    "platformDashboard": "Platform dashboard",
+    "logout": "Log out"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Enter your credentials",
+    "email": "Email",
+    "emailPlaceholder": "name@surname.lt",
+    "password": "Password",
+    "passwordPlaceholder": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in...",
+    "forgotPassword": "Forgot password?",
+    "errors": {
+      "emailRequired": "Email is required",
+      "emailInvalid": "Invalid email format",
+      "passwordRequired": "Password is required",
+      "invalidCredentials": "Incorrect email or password",
+      "accountLocked": "Account locked due to too many failed attempts. Try again in 15 minutes.",
+      "rateLimited": "Too many attempts. Try later.",
+      "generic": "Sign in failed. Try again."
+    }
+  },
+  "mfa": {
+    "setup": {
+      "title": "Two-factor authentication (MFA)",
+      "description": "Scan the QR code with Google Authenticator, Microsoft Authenticator, or another TOTP-compatible app.",
+      "scanQr": "Scan the QR code",
+      "manualEntry": "Or enter the code manually:",
+      "secretLabel": "Secret",
+      "verifyTitle": "Enter the 6-digit code from your app",
+      "codeLabel": "Verification code",
+      "codePlaceholder": "123456",
+      "complete": "Complete setup",
+      "completing": "Activating...",
+      "success": "MFA successfully activated",
+      "required": "Your role requires MFA. Complete setup to continue."
+    },
+    "verify": {
+      "title": "Verification",
+      "description": "Enter the 6-digit code from your authenticator app",
+      "codeLabel": "Code",
+      "submit": "Verify",
+      "submitting": "Checking...",
+      "errors": {
+        "invalidCode": "Invalid code. Try again.",
+        "expired": "Code expired. Enter a new one."
+      }
+    }
+  },
+  "session": {
+    "idleWarningTitle": "Session about to expire",
+    "idleWarningBody": "You will be logged out after {{seconds}} s of inactivity. Click \"Extend\" to stay signed in.",
+    "extend": "Extend",
+    "logoutNow": "Log out",
+    "expired": "Your session expired. Please sign in again."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Hello, {{name}}",
+    "stats": {
+      "devices": "Devices",
+      "online": "Online",
+      "offline": "Offline",
+      "nonCompliant": "Non-compliant",
+      "policies": "Policies",
+      "users": "Users",
+      "tenants": "Tenants"
+    },
+    "recentActivity": "Recent activity",
+    "quickActions": "Quick actions",
+    "createPolicy": "Create policy",
+    "enrollDevice": "Enroll device",
+    "viewAudit": "View audit"
+  },
+  "tenants": {
+    "title": "Tenants",
+    "subtitle": "Tenants running on the platform",
+    "create": "Add tenant",
+    "edit": "Edit tenant",
+    "form": {
+      "name": "Name",
+      "namePlaceholder": "e.g. Lithuanian Prison Service",
+      "slug": "Identifier (slug)",
+      "slugPlaceholder": "lkt-test",
+      "slugHint": "Lowercase letters, digits, hyphens. Cannot be changed.",
+      "contactEmail": "Contact email",
+      "contactEmailPlaceholder": "admin@tenant.lt",
+      "active": "Active"
+    },
+    "table": {
+      "name": "Name",
+      "slug": "Slug",
+      "users": "Users",
+      "devices": "Devices",
+      "created": "Created",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "suspended": "Suspended"
+    },
+    "deleteConfirm": "Delete tenant \"{{name}}\"? This action is irreversible.",
+    "errors": {
+      "slugTaken": "Identifier already in use",
+      "createFailed": "Failed to create tenant",
+      "updateFailed": "Failed to update tenant",
+      "deleteFailed": "Failed to delete tenant"
+    },
+    "select": "Select tenant"
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Tenant users management",
+    "create": "Add user",
+    "edit": "Edit user",
+    "form": {
+      "email": "Email",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "role": "Role",
+      "active": "Active",
+      "mfaEnforced": "MFA enforced",
+      "tempPassword": "Temporary password",
+      "tempPasswordHint": "User will be forced to change it on first sign-in"
+    },
+    "table": {
+      "email": "Email",
+      "name": "Full name",
+      "role": "Role",
+      "mfa": "MFA",
+      "lastLogin": "Last login",
+      "status": "Status"
+    },
+    "roles": {
+      "SUPER_ADMIN": "Platform administrator",
+      "TENANT_ADMIN": "Tenant administrator",
+      "TENANT_OPERATOR": "Operator",
+      "TENANT_VIEWER": "Viewer"
+    },
+    "mfaStatus": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "required": "Required"
+    },
+    "resetPassword": "Reset password",
+    "disableMfa": "Disable MFA",
+    "deleteConfirm": "Delete user {{email}}?",
+    "errors": {
+      "emailTaken": "Email already in use",
+      "weakPassword": "Password too weak. Need min 14 chars, uppercase, lowercase, digits, special characters.",
+      "createFailed": "Failed to create user",
+      "updateFailed": "Failed to update user"
+    }
+  },
+  "devices": {
+    "title": "Devices",
+    "subtitle": "Managed Android devices",
+    "table": {
+      "name": "Name",
+      "model": "Model",
+      "imei": "IMEI",
+      "serial": "Serial",
+      "os": "OS",
+      "battery": "Battery",
+      "lastSync": "Last sync",
+      "policy": "Policy",
+      "compliance": "Compliance",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "provisioning": "Provisioning",
+      "lost": "Lost",
+      "wiped": "Wiped",
+      "disabled": "Disabled"
+    },
+    "compliance": {
+      "compliant": "Compliant",
+      "nonCompliant": "Non-compliant",
+      "unknown": "Unknown"
+    },
+    "detail": {
+      "tabs": {
+        "overview": "Overview",
+        "policy": "Policy",
+        "actions": "Actions",
+        "audit": "Audit",
+        "diagnostics": "Diagnostics"
+      },
+      "overview": {
+        "hardware": "Hardware",
+        "software": "Software",
+        "network": "Network",
+        "storage": "Storage",
+        "battery": "Battery level",
+        "lastSync": "Last sync",
+        "enrolledAt": "Enrolled at",
+        "osVersion": "OS version",
+        "patchLevel": "Security patch",
+        "manufacturer": "Manufacturer",
+        "model": "Model",
+        "imei": "IMEI",
+        "serial": "Serial",
+        "wifiSsid": "Wi-Fi SSID",
+        "ipAddress": "IP address",
+        "totalStorage": "Total storage",
+        "freeStorage": "Free storage"
+      },
+      "policy": {
+        "applied": "Applied policy",
+        "applyStatus": "Apply status",
+        "lastApplied": "Last applied",
+        "pendingChanges": "Pending changes"
+      },
+      "diagnostics": {
+        "title": "Diagnostic data",
+        "logsHint": "Pick an action to collect diagnostics",
+        "requestLogs": "Request event logs",
+        "requestBugreport": "Request bug-report"
+      }
+    },
+    "commands": {
+      "title": "Device commands",
+      "subtitle": "The operation will be recorded in the audit log",
+      "LOCK": "Lock",
+      "REBOOT": "Reboot",
+      "WIPE": "Factory reset",
+      "RESET_PASSWORD": "Reset password",
+      "RELINQUISH_OWNERSHIP": "Relinquish ownership",
+      "CLEAR_APP_DATA": "Clear app data",
+      "START_LOST_MODE": "Start lost mode",
+      "STOP_LOST_MODE": "Stop lost mode",
+      "issuing": "Issuing command...",
+      "issued": "Command issued",
+      "failed": "Command failed",
+      "confirmTitle": "Confirm action: {{action}}",
+      "confirmBodyDestructive": "This action is irreversible. Enter your username and a reason to confirm.",
+      "confirmBody": "Enter a reason — it will be recorded in the audit log.",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. reassignment to another user",
+      "confirmUsername": "Confirm by typing your username",
+      "newPassword": "New password",
+      "newPasswordHint": "Leave empty to generate a random password"
+    },
+    "deleteConfirm": "Really remove device {{name}} from this tenant?"
+  },
+  "policies": {
+    "title": "Policies",
+    "subtitle": "Device policies and kiosk configurations",
+    "create": "Create policy",
+    "edit": "Edit policy",
+    "duplicate": "Duplicate",
+    "table": {
+      "name": "Name",
+      "type": "Type",
+      "devices": "Devices",
+      "updated": "Updated",
+      "version": "Version"
+    },
+    "types": {
+      "KIOSK": "Kiosk",
+      "FULLY_MANAGED": "Fully managed",
+      "WORK_PROFILE": "Work profile"
+    },
+    "builder": {
+      "tabs": {
+        "general": "General",
+        "apps": "Apps",
+        "restrictions": "Restrictions",
+        "security": "Security",
+        "network": "Network",
+        "updates": "Updates",
+        "preview": "Preview (JSON)"
+      },
+      "general": {
+        "name": "Policy name",
+        "namePlaceholder": "e.g. LKT Kiosk – browser",
+        "description": "Description",
+        "type": "Policy type"
+      },
+      "apps": {
+        "title": "Allowed apps",
+        "subtitle": "Pick from the managed Google Play catalog",
+        "kioskApp": "Primary kiosk app",
+        "additionalApps": "Additional allowed apps",
+        "addApp": "Add app",
+        "package": "Package name",
+        "installType": "Install type",
+        "installTypes": {
+          "FORCE_INSTALLED": "Force installed",
+          "AVAILABLE": "Available",
+          "BLOCKED": "Blocked",
+          "REQUIRED_FOR_SETUP": "Required for setup",
+          "KIOSK": "Kiosk primary"
+        }
+      },
+      "restrictions": {
+        "title": "Restrictions",
+        "camera": "Camera",
+        "bluetooth": "Bluetooth",
+        "usbDebugging": "USB debugging",
+        "screenCapture": "Screen capture",
+        "factoryReset": "User factory reset",
+        "installUnknownSources": "Install from unknown sources",
+        "safeBoot": "Safe boot",
+        "addUser": "Add user",
+        "microphone": "Microphone",
+        "location": "Location change",
+        "enabled": "Allowed",
+        "disabled": "Blocked"
+      },
+      "security": {
+        "title": "Device unlock",
+        "minPinLength": "Min PIN length",
+        "minPinLengthHint": "Between 6 and 16 digits",
+        "biometricsAllowed": "Allow biometric unlock",
+        "passwordQuality": "Password quality",
+        "passwordQualities": {
+          "NUMERIC": "Numeric",
+          "NUMERIC_COMPLEX": "Numeric (complex)",
+          "ALPHABETIC": "Alphabetic",
+          "ALPHANUMERIC": "Alphanumeric",
+          "COMPLEX": "Complex (mixed)"
+        }
+      },
+      "network": {
+        "title": "Network",
+        "allowedWifi": "Allowed Wi-Fi SSIDs",
+        "addSsid": "Add SSID",
+        "ssidPlaceholder": "e.g. LKT-Secure",
+        "vpnRequired": "Require VPN",
+        "vpnPackage": "VPN app"
+      },
+      "updates": {
+        "title": "OS updates",
+        "mode": "Mode",
+        "modes": {
+          "AUTOMATIC": "Automatic",
+          "POSTPONE": "Postpone (30 d)",
+          "WINDOWED": "Windowed"
+        },
+        "windowStart": "Window start",
+        "windowEnd": "Window end",
+        "windowHint": "Default 02:00–05:00 local time"
+      },
+      "preview": {
+        "title": "AMAPI Policy JSON",
+        "subtitle": "Live JSON that will be sent to AMAPI"
+      },
+      "errors": {
+        "nameRequired": "Policy name is required",
+        "kioskAppRequired": "Pick a kiosk app",
+        "minPinTooShort": "PIN must be at least 6 digits",
+        "windowMissing": "Provide window start and end"
+      }
+    },
+    "deleteConfirm": "Delete policy \"{{name}}\"?"
+  },
+  "apps": {
+    "title": "App catalog",
+    "subtitle": "Managed Google Play apps available to this tenant",
+    "addApp": "Add app",
+    "removeApp": "Remove from catalog",
+    "table": {
+      "name": "Name",
+      "package": "Package name",
+      "version": "Version",
+      "addedAt": "Added"
+    },
+    "removeConfirm": "Really remove {{name}} from the catalog?"
+  },
+  "enrollment": {
+    "title": "Device enrollment",
+    "subtitle": "QR codes, Zero-touch and bulk enrollment",
+    "qr": {
+      "generate": "Generate QR",
+      "generating": "Generating...",
+      "dialogTitle": "Device enrollment QR code",
+      "dialogDescription": "QR code is valid for {{minutes}} min. Scan it from a factory-reset device.",
+      "policy": "Initial policy",
+      "ttl": "Validity",
+      "ttlMinutes": "{{count}} min",
+      "oneTime": "One-time (single device)",
+      "downloadPng": "Download PNG",
+      "downloadPdf": "Download PDF instructions",
+      "instructions": {
+        "title": "Device preparation steps",
+        "step1": "Factory reset the device via Settings → Reset or Recovery mode.",
+        "step2": "On the welcome screen, tap the screen 6 times in the same spot.",
+        "step3": "The device will offer a QR scanner. Connect to Wi-Fi if asked.",
+        "step4": "Scan this QR code.",
+        "step5": "The device will install Android Device Policy and enroll into MDM automatically."
+      }
+    },
+    "bulk": {
+      "title": "Bulk enrollment (CSV)",
+      "subtitle": "Upload a CSV with IMEI/serial list to generate a batch of tokens",
+      "upload": "Upload CSV",
+      "template": "Download CSV template"
+    },
+    "zeroTouch": {
+      "title": "Zero-touch",
+      "subtitle": "Tenant-assigned zero-touch devices auto-enroll on first power on",
+      "status": "Status",
+      "configured": "Configured",
+      "notConfigured": "Not configured"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "subtitle": "All significant system actions are recorded (WORM)",
+    "filters": {
+      "from": "From",
+      "to": "To",
+      "actor": "Actor (email)",
+      "action": "Action",
+      "resourceType": "Resource type",
+      "success": "Successful only",
+      "failure": "Failures only",
+      "all": "All"
+    },
+    "table": {
+      "timestamp": "Timestamp",
+      "actor": "Actor",
+      "action": "Action",
+      "resourceType": "Resource type",
+      "resourceId": "Resource ID",
+      "ip": "IP",
+      "success": "Success",
+      "details": "Details"
+    },
+    "export": {
+      "open": "Export",
+      "dialogTitle": "Audit log export",
+      "dialogDescription": "Two files will be downloaded: data and SHA-256 manifest (chain-of-custody).",
+      "format": "Format",
+      "formatCsv": "CSV",
+      "formatJson": "JSON",
+      "includeManifest": "Include SHA-256 manifest",
+      "submit": "Download",
+      "submitting": "Generating..."
+    },
+    "actions": {
+      "LOGIN_SUCCESS": "Login success",
+      "LOGIN_FAILED": "Login failed",
+      "LOGOUT": "Logout",
+      "MFA_ENABLED": "MFA enabled",
+      "MFA_DISABLED": "MFA disabled",
+      "MFA_VERIFIED": "MFA verified",
+      "PASSWORD_CHANGED": "Password changed",
+      "PASSWORD_RESET": "Password reset",
+      "TENANT_CREATED": "Tenant created",
+      "TENANT_UPDATED": "Tenant updated",
+      "TENANT_DELETED": "Tenant deleted",
+      "USER_CREATED": "User created",
+      "USER_UPDATED": "User updated",
+      "USER_DELETED": "User deleted",
+      "ROLE_CHANGED": "Role changed",
+      "POLICY_CREATED": "Policy created",
+      "POLICY_UPDATED": "Policy updated",
+      "POLICY_DELETED": "Policy deleted",
+      "DEVICE_ENROLLED": "Device enrolled",
+      "DEVICE_COMMAND_LOCK": "Command: Lock",
+      "DEVICE_COMMAND_REBOOT": "Command: Reboot",
+      "DEVICE_COMMAND_WIPE": "Command: Factory wipe",
+      "DEVICE_COMMAND_RESET_PASSWORD": "Command: Reset password",
+      "DEVICE_UNENROLLED": "Device unenrolled",
+      "APP_CATALOG_ADDED": "App added to catalog",
+      "APP_CATALOG_REMOVED": "App removed from catalog",
+      "AUDIT_EXPORTED": "Audit log exported",
+      "ACCOUNT_LOCKOUT": "Account lockout",
+      "ENROLLMENT_TOKEN_CREATED": "Enrollment token created",
+      "SETTINGS_CHANGED": "Settings changed"
+    },
+    "successYes": "Yes",
+    "successNo": "No",
+    "noEntries": "No audit entries matching filters"
+  },
+  "profile": {
+    "title": "Profile",
+    "subtitle": "Your user information and security settings",
+    "info": "Information",
+    "security": "Security",
+    "sessions": "Sessions",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "newPasswordConfirm": "Repeat new password",
+    "passwordChanged": "Password changed",
+    "mfaTitle": "Two-factor authentication",
+    "mfaEnabled": "MFA enabled",
+    "mfaDisabled": "MFA disabled",
+    "enableMfa": "Enable MFA",
+    "activeSessions": "Active sessions",
+    "revokeSession": "Revoke",
+    "revokeAllOther": "Revoke all other sessions"
+  },
+  "platformDashboard": {
+    "title": "Platform dashboard",
+    "subtitle": "Aggregated platform statistics (no tenant content)",
+    "totalTenants": "Total tenants",
+    "activeTenants": "Active tenants",
+    "totalDevices": "Total devices",
+    "totalUsers": "Total users"
+  },
+  "errors": {
+    "unknown": "Unknown error",
+    "network": "Network error. Check your connection.",
+    "unauthorized": "Insufficient permissions",
+    "forbidden": "Access denied",
+    "notFound": "Record not found",
+    "validation": "Check form fields",
+    "serverError": "Internal server error",
+    "tryAgain": "Try again"
+  },
+  "toast": {
+    "saved": "Saved",
+    "deleted": "Deleted",
+    "created": "Created",
+    "updated": "Updated",
+    "commandIssued": "Command issued",
+    "exportReady": "Export ready — downloading"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist or was moved.",
+    "back": "Back to home"
+  }
+}

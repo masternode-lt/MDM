@@ -1,0 +1,163 @@
+{
+  "name": "enterprises/LC012345/policies/kiosk-chrome-priimamasis",
+  "version": "1",
+  "applications": [
+    {
+      "packageName": "com.android.chrome",
+      "installType": "FORCE_INSTALLED",
+      "defaultPermissionPolicy": "GRANT",
+      "lockTaskAllowed": true,
+      "managedConfiguration": {
+        "HomepageLocation": "https://lkt.kaldep.lt/priimamasis",
+        "RestoreOnStartup": 4,
+        "RestoreOnStartupURLs": ["https://lkt.kaldep.lt/priimamasis"],
+        "URLBlocklist": ["*"],
+        "URLAllowlist": [
+          "https://lkt.kaldep.lt/*",
+          "https://*.kaldep.lt/*"
+        ],
+        "IncognitoModeAvailability": 1,
+        "DefaultDownloadDirectory": "/sdcard/Download",
+        "DownloadRestrictions": 3,
+        "AutofillCreditCardEnabled": false,
+        "AutofillAddressEnabled": false,
+        "PasswordManagerEnabled": false,
+        "ChromeCleanupEnabled": false,
+        "DefaultPopupsSetting": 2,
+        "BrowsingHistoryEnabled": false,
+        "DefaultSearchProviderEnabled": false,
+        "TranslateEnabled": false
+      }
+    }
+  ],
+  "kioskCustomLauncherEnabled": true,
+  "kioskCustomization": {
+    "powerButtonActions": "POWER_BUTTON_BLOCKED",
+    "systemErrorWarnings": "ERROR_AND_WARNINGS_MUTED",
+    "systemNavigation": "NAVIGATION_DISABLED",
+    "statusBar": "NOTIFICATIONS_AND_SYSTEM_INFO_DISABLED",
+    "deviceSettings": "SETTINGS_ACCESS_BLOCKED"
+  },
+  "cameraDisabled": true,
+  "unmuteMicrophoneDisabled": true,
+  "bluetoothDisabled": true,
+  "bluetoothConfigDisabled": true,
+  "factoryResetDisabled": true,
+  "safeBootDisabled": true,
+  "screenCaptureDisabled": true,
+  "addUserDisabled": true,
+  "adjustVolumeDisabled": false,
+  "installAppsDisabled": true,
+  "installUnknownSourcesAllowed": false,
+  "mountPhysicalMediaDisabled": true,
+  "outgoingBeamDisabled": true,
+  "outgoingCallsDisabled": true,
+  "smsDisabled": true,
+  "tetheringConfigDisabled": true,
+  "usbFileTransferDisabled": true,
+  "wifiConfigDisabled": false,
+  "removeUserDisabled": true,
+  "shareLocationDisabled": true,
+  "vpnConfigDisabled": false,
+  "developerSettings": "DEVELOPER_SETTINGS_DISABLED",
+  "debuggingFeaturesAllowed": false,
+  "playStoreMode": "WHITELIST",
+  "personalUsagePolicies": {
+    "cameraDisabled": true,
+    "screenCaptureDisabled": true,
+    "personalPlayStoreMode": "BLOCKLIST",
+    "personalApplications": []
+  },
+  "passwordPolicies": [
+    {
+      "passwordScope": "SCOPE_DEVICE",
+      "passwordQuality": "NUMERIC_COMPLEX",
+      "passwordMinimumLength": 6,
+      "passwordHistoryLength": 5,
+      "passwordExpirationTimeout": "7776000s",
+      "passwordMinimumNumeric": 6,
+      "maximumFailedPasswordsForWipe": 10
+    }
+  ],
+  "maximumTimeToLock": "120000",
+  "encryptionPolicy": "ENABLED_WITH_PASSWORD",
+  "frpAdminEmails": ["mdm-frp@kaldep.lt"],
+  "advancedSecurityOverrides": {
+    "untrustedAppsPolicy": "DISALLOW_INSTALL",
+    "googlePlayProtectVerifyApps": "VERIFY_APPS_ENFORCED",
+    "commonCriteriaMode": "COMMON_CRITERIA_MODE_DISABLED",
+    "developerSettings": "DEVELOPER_SETTINGS_DISABLED"
+  },
+  "systemUpdate": {
+    "type": "WINDOWED",
+    "startMinutes": 120,
+    "endMinutes": 300,
+    "freezePeriods": []
+  },
+  "networkEscapeHatchEnabled": false,
+  "deviceConnectivityManagement": {
+    "wifiDirectSettings": "WIFI_DIRECT_DISALLOWED",
+    "tetheringSettings": "ALL_TETHERING_DISALLOWED",
+    "configureWifi": "DISALLOW_CONFIGURING_WIFI"
+  },
+  "wifiConfigurations": [
+    {
+      "wifiSecurity": {
+        "securityType": "WPA2_PSK",
+        "ssid": "LKT-Devices",
+        "passwordVariant": "EXPLICIT",
+        "password": "<<encrypted in DB, not exported here>>"
+      },
+      "autoConnect": true,
+      "metered": false
+    }
+  ],
+  "policyEnforcementRules": [
+    {
+      "settingName": "applications",
+      "blockAction": {
+        "blockAfterDays": 7,
+        "blockScope": "BLOCK_SCOPE_WORK_PROFILE"
+      },
+      "wipeAction": {
+        "wipeAfterDays": 30,
+        "preserveFrp": true
+      }
+    }
+  ],
+  "complianceRules": [
+    {
+      "apiLevelCondition": {
+        "minApiLevel": 30
+      },
+      "disableApps": true,
+      "packageNamesToDisable": []
+    },
+    {
+      "nonComplianceDetailCondition": {
+        "settingName": "systemSecurityPatchLevel",
+        "nonComplianceReason": "API_LEVEL"
+      },
+      "disableApps": false
+    }
+  ],
+  "blockApplicationsEnabled": true,
+  "ensureVerifyAppsEnabled": true,
+  "funDisabled": true,
+  "autoTimeRequired": true,
+  "permittedInputMethods": {
+    "packageNames": ["com.google.android.inputmethod.latin"]
+  },
+  "permittedAccessibilityServices": {
+    "packageNames": []
+  },
+  "_mdmMetadata": {
+    "_note": "Šis '_mdmMetadata' laukas — MDM sprendimo papildomas (NĖRA AMAPI specifikoje); naudojamas tik DB tracking, NESIUNČIAMAS į Google AMAPI",
+    "policyId": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+    "tenantSlug": "lkt-pravieniskiu",
+    "createdBy": "admin@pravieniskiu.lkt.lt",
+    "createdAt": "2026-05-11T08:14:50.732Z",
+    "validationStatus": "valid",
+    "schemaVersion": "google-amapi-v1-2026-01"
+  }
+}

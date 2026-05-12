@@ -1,0 +1,23 @@
+{
+  "$comment": "PLACEHOLDER — SBOM generavimas (CycloneDX) pirmoji fazės metu nepavyko dėl Docker konteineryje vykdyto npx -y timeout. Generuoti rankiniu būdu: 'cd backend && npx @cyclonedx/cyclonedx-npm --output-file ../docs/sbom.json' arba per host'inį make sbom (be Docker tarpinio sluoksnio). Žr. DECISIONS.md ADR-022.",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-05-12T13:35:00Z",
+    "tools": [
+      {
+        "vendor": "placeholder",
+        "name": "manual-deferred",
+        "version": "0.0.0"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "mdm-backend",
+      "version": "0.1.0",
+      "description": "MDM sprendimas Lietuvos kalėjimų tarnybai — SBOM placeholder, generuoti realų SBOM kaip aprašyta komentare aukščiau"
+    }
+  },
+  "components": []
+}

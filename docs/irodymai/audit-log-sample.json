@@ -1,0 +1,265 @@
+[
+  {
+    "id": "01HZG4XQ8NK5Z7TM2A3E4P9D1R",
+    "ts": "2026-05-11T08:14:32.184Z",
+    "tenant_slug": "lkt-pravieniskiu",
+    "actor_user_id": "f3a8b2c1-9d4e-4a5f-8c7b-1e2d3f4a5b6c",
+    "actor_email": "admin@pravieniskiu.lkt.lt",
+    "action": "LOGIN_SUCCESS",
+    "category": "AUTH",
+    "resource_type": "user",
+    "resource_id": "f3a8b2c1-9d4e-4a5f-8c7b-1e2d3f4a5b6c",
+    "before_json": null,
+    "after_json": null,
+    "ip": "10.0.42.17",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0",
+    "success": true,
+    "error_message": null,
+    "meta": {
+      "mfa_used": true,
+      "mfa_method": "TOTP",
+      "session_id": "sess_8f9e2a1b"
+    }
+  },
+  {
+    "id": "01HZG4XR2P9Q3K7L5M8N1B4C7D",
+    "ts": "2026-05-11T08:14:50.732Z",
+    "tenant_slug": "lkt-pravieniskiu",
+    "actor_user_id": "f3a8b2c1-9d4e-4a5f-8c7b-1e2d3f4a5b6c",
+    "actor_email": "admin@pravieniskiu.lkt.lt",
+    "action": "POLICY_CREATED",
+    "category": "POLICY",
+    "resource_type": "policy",
+    "resource_id": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+    "before_json": null,
+    "after_json": {
+      "name": "Kiosk Chrome — priimamasis",
+      "slug": "kiosk-chrome-priimamasis",
+      "version": 1,
+      "amapi_policy_json": {
+        "applications": [
+          {
+            "packageName": "com.android.chrome",
+            "installType": "FORCE_INSTALLED"
+          }
+        ],
+        "kioskCustomLauncherEnabled": true,
+        "cameraDisabled": true,
+        "factoryResetDisabled": true
+      }
+    },
+    "ip": "10.0.42.17",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0",
+    "success": true,
+    "error_message": null,
+    "meta": {
+      "validation_status": "valid",
+      "validation_duration_ms": 23
+    }
+  },
+  {
+    "id": "01HZG4XS8K4M2N5P7Q9R1S3T5U",
+    "ts": "2026-05-11T08:15:12.591Z",
+    "tenant_slug": "lkt-pravieniskiu",
+    "actor_user_id": "f3a8b2c1-9d4e-4a5f-8c7b-1e2d3f4a5b6c",
+    "actor_email": "admin@pravieniskiu.lkt.lt",
+    "action": "ENROLLMENT_TOKEN_CREATED",
+    "category": "DEVICE",
+    "resource_type": "enrollment_token",
+    "resource_id": "tok_4f8e2a1b9c7d6e5f",
+    "before_json": null,
+    "after_json": {
+      "expires_at": "2026-05-11T09:15:12.591Z",
+      "one_time": true,
+      "default_policy_slug": "kiosk-chrome-priimamasis"
+    },
+    "ip": "10.0.42.17",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0",
+    "success": true,
+    "error_message": null,
+    "meta": {
+      "qr_format": "PDF",
+      "asset_tag": "LKT-TAB-2026-001"
+    }
+  },
+  {
+    "id": "01HZG4XT3M5N7Q9R2S4T6U8V1W",
+    "ts": "2026-05-11T08:42:18.347Z",
+    "tenant_slug": "lkt-pravieniskiu",
+    "actor_user_id": null,
+    "actor_email": "system",
+    "action": "DEVICE_ENROLLED",
+    "category": "DEVICE",
+    "resource_type": "device",
+    "resource_id": "dev_7e8f9a1b2c3d4e5f",
+    "before_json": null,
+    "after_json": {
+      "asset_tag": "LKT-TAB-2026-001",
+      "imei": "356938035643809",
+      "serial": "RZCT901XYZA",
+      "model": "Samsung SM-T870",
+      "os_version": "Android 14 (build UP1A.231005.007)",
+      "security_patch_level": "2026-04-05",
+      "amapi_name": "enterprises/LC012345/devices/3e7f8a9b1c2d4e5f"
+    },
+    "ip": null,
+    "user_agent": null,
+    "success": true,
+    "error_message": null,
+    "meta": {
+      "enrollment_method": "QR_ONE_TIME",
+      "enrollment_token_id": "tok_4f8e2a1b9c7d6e5f",
+      "provisioning_duration_seconds": 412
+    }
+  },
+  {
+    "id": "01HZG4XV5N7Q9R2S4T6U8V1W3X",
+    "ts": "2026-05-11T09:05:42.182Z",
+    "tenant_slug": "lkt-pravieniskiu",
+    "actor_user_id": "f3a8b2c1-9d4e-4a5f-8c7b-1e2d3f4a5b6c",
+    "actor_email": "admin@pravieniskiu.lkt.lt",
+    "action": "DEVICE_COMMAND_LOCK",
+    "category": "DEVICE",
+    "resource_type": "device",
+    "resource_id": "dev_7e8f9a1b2c3d4e5f",
+    "before_json": null,
+    "after_json": {
+      "command_type": "LOCK",
+      "reason": "Įrenginio dingimas — prevencinė priemonė",
+      "command_id": "cmd_9a8b7c6d5e4f3a2b"
+    },
+    "ip": "10.0.42.17",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0",
+    "success": true,
+    "error_message": null,
+    "meta": {
+      "mfa_otp_validated": true,
+      "device_asset_tag": "LKT-TAB-2026-001"
+    }
+  },
+  {
+    "id": "01HZG4XW7Q9R2S4T6U8V1W3X5Y",
+    "ts": "2026-05-11T09:32:18.491Z",
+    "tenant_slug": "lkt-pravieniskiu",
+    "actor_user_id": "b2c3d4e5-f6a7-8901-2345-6789abcdef01",
+    "actor_email": "intruder@example.com",
+    "action": "LOGIN_FAILURE",
+    "category": "SECURITY_EVENT",
+    "resource_type": "user",
+    "resource_id": null,
+    "before_json": null,
+    "after_json": null,
+    "ip": "203.0.113.42",
+    "user_agent": "curl/8.5.0",
+    "success": false,
+    "error_message": "Invalid credentials",
+    "meta": {
+      "attempt_number": 4,
+      "remaining_before_lockout": 1
+    }
+  },
+  {
+    "id": "01HZG4XX8R2S4T6U8V1W3X5Y7Z",
+    "ts": "2026-05-11T09:32:24.918Z",
+    "tenant_slug": "lkt-pravieniskiu",
+    "actor_user_id": "b2c3d4e5-f6a7-8901-2345-6789abcdef01",
+    "actor_email": "intruder@example.com",
+    "action": "ACCOUNT_LOCKED",
+    "category": "SECURITY_EVENT",
+    "resource_type": "user",
+    "resource_id": "b2c3d4e5-f6a7-8901-2345-6789abcdef01",
+    "before_json": {
+      "failed_login_count": 4,
+      "locked_until": null
+    },
+    "after_json": {
+      "failed_login_count": 5,
+      "locked_until": "2026-05-11T09:47:24.918Z"
+    },
+    "ip": "203.0.113.42",
+    "user_agent": "curl/8.5.0",
+    "success": true,
+    "error_message": null,
+    "meta": {
+      "lockout_duration_minutes": 15,
+      "trigger": "MAX_FAILED_LOGINS_EXCEEDED"
+    }
+  },
+  {
+    "id": "01HZG4XY9S4T6U8V1W3X5Y7Z9A",
+    "ts": "2026-05-11T10:12:48.331Z",
+    "tenant_slug": "lkt-pravieniskiu",
+    "actor_user_id": "f3a8b2c1-9d4e-4a5f-8c7b-1e2d3f4a5b6c",
+    "actor_email": "admin@pravieniskiu.lkt.lt",
+    "action": "AUDIT_EXPORTED",
+    "category": "AUDIT",
+    "resource_type": "audit_log",
+    "resource_id": null,
+    "before_json": null,
+    "after_json": null,
+    "ip": "10.0.42.17",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0",
+    "success": true,
+    "error_message": null,
+    "meta": {
+      "format": "json",
+      "date_range_from": "2026-04-11",
+      "date_range_to": "2026-05-11",
+      "row_count": 4287,
+      "category_filter": "SECURITY_EVENT",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  {
+    "id": "01HZG4XZ1T6U8V1W3X5Y7Z9A2B",
+    "ts": "2026-05-11T11:05:11.872Z",
+    "tenant_slug": "lkt-pravieniskiu",
+    "actor_user_id": "f3a8b2c1-9d4e-4a5f-8c7b-1e2d3f4a5b6c",
+    "actor_email": "admin@pravieniskiu.lkt.lt",
+    "action": "USER_ROLE_CHANGED",
+    "category": "SECURITY_EVENT",
+    "resource_type": "user",
+    "resource_id": "c4d5e6f7-a8b9-0123-4567-89abcdef0123",
+    "before_json": {
+      "role": "TENANT_VIEWER"
+    },
+    "after_json": {
+      "role": "TENANT_OPERATOR"
+    },
+    "ip": "10.0.42.17",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0",
+    "success": true,
+    "error_message": null,
+    "meta": {
+      "target_email": "operator@pravieniskiu.lkt.lt",
+      "reason": "Naujos pareigos kalėjimo IT skyriuje"
+    }
+  },
+  {
+    "id": "01HZG4Y022U8V1W3X5Y7Z9A2B4C",
+    "ts": "2026-05-11T02:00:14.005Z",
+    "tenant_slug": null,
+    "actor_user_id": null,
+    "actor_email": "system-backup",
+    "action": "BACKUP_CREATED",
+    "category": "SYSTEM",
+    "resource_type": "backup",
+    "resource_id": "backup-20260511-020000",
+    "before_json": null,
+    "after_json": {
+      "filename": "backup-20260511-020000.sql.gpg",
+      "size_bytes": 14782931,
+      "sha256": "8f4e9c2a1b3d5e7f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f",
+      "gpg_recipient": "mdm-backup@kaldep.lt",
+      "duration_seconds": 14
+    },
+    "ip": null,
+    "user_agent": null,
+    "success": true,
+    "error_message": null,
+    "meta": {
+      "retention_policy_applied": true,
+      "files_removed": 1
+    }
+  }
+]
