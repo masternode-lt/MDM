@@ -57,6 +57,17 @@ const envSchema = Joi.object({
 
   // Audit
   AUDIT_RETENTION_DAYS: Joi.number().default(550),
+
+  // Microsoft Sentinel SIEM (žr. backend/src/modules/siem/* ir docs/sentinel-setup.md)
+  SENTINEL_MODE: Joi.string().valid('mock', 'production', 'disabled').default('mock'),
+  SENTINEL_TENANT_ID: Joi.string().allow('').optional(),
+  SENTINEL_CLIENT_ID: Joi.string().allow('').optional(),
+  SENTINEL_CLIENT_SECRET: Joi.string().allow('').optional(),
+  SENTINEL_DCE_ENDPOINT: Joi.string().allow('').optional(),
+  SENTINEL_DCR_IMMUTABLE_ID: Joi.string().allow('').optional(),
+  SENTINEL_STREAM_NAME: Joi.string().default('Custom-MDM_AuditLog_CL'),
+  SENTINEL_BATCH_SIZE: Joi.number().min(1).max(500).default(100),
+  SENTINEL_FLUSH_INTERVAL_SEC: Joi.number().min(5).max(600).default(30),
 }).unknown(true);
 
 export function validateEnv(env: Record<string, unknown>): Record<string, unknown> {

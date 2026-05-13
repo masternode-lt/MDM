@@ -19,6 +19,7 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AmapiModule } from './modules/amapi/amapi.module';
 import { EncryptionModule } from './modules/encryption/encryption.module';
 import { TenantContextModule } from './modules/tenant-context/tenant-context.module';
+import { SiemModule } from './modules/siem/siem.module';
 
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
@@ -78,6 +79,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
     AppsModule,
     AuditModule,
     AmapiModule,
+    SiemModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

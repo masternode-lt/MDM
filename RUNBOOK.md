@@ -264,3 +264,116 @@ docker compose logs caddy --tail 50
 docker system df
 df -h /var/lib/docker
 ```
+
+---
+
+## 11. SIEM forwarding (Fazė 2 — Sentinel + FortiSIEM)
+
+### 11.1 Microsoft Sentinel (pirminis SIEM)
+
+Konfigūravimas per UI tenant'ui:
+```
+PUT /api/tenants/<slug>/siem/configs/sentinel
+{
+  "tenantId":       "<entra-tenant-guid>",
+  "clientId":       "<service-principal-guid>",
+  "clientSecret":   "<sp-secret>",            # šifruojamas DB lygyje
+  "dceEndpoint":    "https://<dce-name>.<region>.ingest.monitor.azure.com",
+  "dcrImmutableId": "dcr-<32hex>",
+  "streamName":     "Custom-MDM_AuditLog_CL", # default'as
+  "isActive":       true
+}
+```
+
+Test connection (po įrašymo):
+```
+POST /api/tenants/<slug>/siem/test-connection
+{ "adapterName": "sentinel" }
+```
+
+Mock režimas (default development'e): `SENTINEL_MODE=mock` env'e — payload'as
+logginamas konsolei vietoje siuntimo. Production'e: `SENTINEL_MODE=production`.
+
+Visa Azure pusės setup'o instrukcija — `docs/sentinel-setup.md`. KQL queries
+SOC analitikams — `docs/sentinel-kql-queries.md`. Analytics rules (12 vnt.)
+— `docs/sentinel-analytics-rules.yaml`.
+
+### 11.2 FortiSIEM (atsarginis SIEM)
+
+ENV-based konfigūracija (per `.env`):
+```
+FORTISIEM_MODE=production            # mock | production | disabled
+FORTISIEM_HOST=fortisiem.lkt.internal
+FORTISIEM_PORT=6514
+FORTISIEM_PROTOCOL=tcp-tls
+FORTISIEM_CA_CERT_PATH=/run/secrets/fortisiem-ca.pem
+FORTISIEM_FACILITY=local0
+FORTISIEM_APP_NAME=mdm-backend
+FORTISIEM_HOSTNAME=mdm.lkt.lt
+```
+
+Parser'is + correlation rules — `docs/fortisiem-setup.md` ir
+`docs/fortisiem-correlation-rules.md`.
+
+### 11.3 DLQ inspekcija
+
+```bash
+# Eilės būsena (waiting / delayed / failed / completed)
+docker compose exec backend node -e "
+  const{Queue}=require('bullmq');
+  const q=new Queue('siem-forward-dlq',{connection:{host:'redis',port:6379}});
+  q.getJobCounts('failed','completed','waiting').then(c=>{console.log(c);q.close()})
+"
+
+# DLQ job'ų peržiūra:
+docker compose exec redis redis-cli LRANGE bull:siem-forward-dlq:failed 0 10
+```
+
+---
+
+## 12. Entra ID SSO (Fazė 2)
+
+### 12.1 Setup (SUPER_ADMIN per UI)
+
+```
+PATCH /api/auth/oidc/config
+{
+  "mode":              "enabled",
+  "tenantId":          "<entra-directory-guid>",
+  "clientId":          "<app-registration-client-id>",
+  "clientSecret":      "<client-secret>",         # šifruojamas DB lygyje
+  "redirectUri":       "https://mdm.lkt.lt/api/auth/oidc/callback",
+  "allowedGroups":     ["<group-guid-1>","<group-guid-2>"],
+  "jitProvisioning":   true,
+  "defaultRole":       "TENANT_VIEWER",
+  "defaultTenantSlug": "lkt-prod"
+}
+```
+
+Group → role mapping:
+```
+POST /api/auth/oidc/group-mappings
+{
+  "entraGroupId": "<group-guid>",
+  "tenantSlug":   "lkt-prod",
+  "mdmRole":      "TENANT_ADMIN"
+}
+```
+
+### 12.2 SSO login flow'as
+
+Naudotojas → `GET /api/auth/oidc/start` → redirect į
+`https://login.microsoftonline.com/<tenant>/oauth2/v2.0/authorize?...` →
+callback į `/api/auth/oidc/callback` → JIT user (jei naujas) → MDM JWT.
+
+`amr=mfa` claim'e — TOTP MDM lygmenyje praleidžiamas (`mfaVerified=true`
+access tokene). Lokalūs vartotojai (ne SSO) — privalo TOTP.
+
+### 12.3 Break-glass SUPER_ADMIN
+
+SUPER_ADMIN paskyra **niekada nejungiama per SSO** (saugumo sluoksnis
+`OidcService.handleCallback`'e). Net kai `mode=enabled`, lokalus
+`POST /api/auth/login` su SUPER_ADMIN slaptažodžiu veikia normaliai —
+naudotinas kai Entra ID nepasiekiamas.
+
+Pilna SSO instrukcija — `docs/sso-setup.md`.

@@ -1,7 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { randomUUID } from 'crypto';
 import { AuditAction, SECURITY_EVENT_ACTIONS } from './enums/audit-action.enum';
 import { TenantContextService } from '../tenant-context/tenant-context.service';
+import { SiemService } from '../siem/siem.service';
 
 export interface AuditLogInput {
   action: AuditAction;
@@ -36,20 +38,25 @@ export class AuditService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly tenantContext: TenantContextService,
+    @Optional() private readonly siem?: SiemService,
   ) {}
 
   async log(input: AuditLogInput): Promise<void> {
     const category = SECURITY_EVENT_ACTIONS.includes(input.action) ? 'SECURITY_EVENT' : 'STANDARD';
+    const eventId = randomUUID();
+    const timestamp = new Date();
     try {
       if (input.tenantSlug) {
         const schema = TenantContextService.schemaFromSlug(input.tenantSlug);
         await this.tenantContext.runWithSchema(schema, async (em) => {
           await em.query(
             `INSERT INTO "${schema}".audit_log
-             (tenant_slug, actor_user_id, actor_email, action, resource_type, resource_id,
+             (id, timestamp, tenant_slug, actor_user_id, actor_email, action, resource_type, resource_id,
               before_json, after_json, ip, user_agent, success, error_message, latency_ms, category)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
             [
+              eventId,
+              timestamp,
               input.tenantSlug,
               input.actorUserId,
               input.actorEmail,
@@ -68,13 +75,14 @@ export class AuditService {
           );
         });
       } else {
-        // Platformos lygmuo
         await this.dataSource.query(
           `INSERT INTO public.platform_audit_log
-           (tenant_slug, actor_user_id, actor_email, action, resource_type, resource_id,
+           (id, timestamp, tenant_slug, actor_user_id, actor_email, action, resource_type, resource_id,
             before_json, after_json, ip, user_agent, success, error_message, latency_ms, category)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
           [
+            eventId,
+            timestamp,
             null,
             input.actorUserId,
             input.actorEmail,
@@ -93,8 +101,29 @@ export class AuditService {
         );
       }
     } catch (err) {
-      // Audit nepataikymas — tik info log'as, NEMETAM exception (kad pagrindinis flow tęstųsi)
       this.logger.error(`Audit log INSERT klaida: ${err instanceof Error ? err.message : err}`);
+      return;
+    }
+
+    if (this.siem) {
+      const event = SiemService.buildEvent({
+        eventId,
+        timestamp,
+        tenantSlug: input.tenantSlug,
+        actorUserId: input.actorUserId,
+        actorEmail: input.actorEmail,
+        action: input.action,
+        resourceType: input.resourceType,
+        resourceId: input.resourceId,
+        beforeJson: input.beforeJson ?? null,
+        afterJson: input.afterJson ?? null,
+        ip: input.ip,
+        userAgent: input.userAgent,
+        success: input.success,
+        errorMessage: input.errorMessage ?? null,
+        category,
+      });
+      void this.siem.enqueueForward(input.tenantSlug, event);
     }
   }
 

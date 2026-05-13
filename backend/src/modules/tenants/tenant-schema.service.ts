@@ -151,6 +151,52 @@ export class TenantSchemaService {
       await qr.query(`CREATE INDEX IF NOT EXISTS idx_${schemaName}_audit_actor ON "${schemaName}".audit_log(actor_user_id)`);
       await qr.query(`CREATE INDEX IF NOT EXISTS idx_${schemaName}_audit_resource ON "${schemaName}".audit_log(resource_type, resource_id)`);
 
+      // ===== SIEM configs (Sentinel + FortiSIEM per-tenant) =====
+      // Žiūrėk: backend/src/migrations/1700000010000-SiemConfigTables.ts
+      // `config` laukas — TEXT (ne JSONB), nes EncryptionService.encrypt()
+      // grąžina `v1:iv:tag:ciphertext` formatą (jau ne JSON).
+      await qr.query(`
+        CREATE TABLE IF NOT EXISTS "${schemaName}".siem_configs (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          adapter_name VARCHAR(32) NOT NULL,
+          config TEXT NOT NULL,
+          is_active BOOLEAN NOT NULL DEFAULT TRUE,
+          last_test_at TIMESTAMPTZ,
+          last_test_success BOOLEAN,
+          last_test_message TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          CONSTRAINT siem_configs_adapter_unique UNIQUE (adapter_name)
+        )
+      `);
+      await qr.query(
+        `CREATE INDEX IF NOT EXISTS idx_${schemaName}_siem_cfg_adapter ON "${schemaName}".siem_configs(adapter_name)`,
+      );
+
+      // ===== SIEM forward log (vienas įrašas per batch'ą) =====
+      await qr.query(`
+        CREATE TABLE IF NOT EXISTS "${schemaName}".siem_forward_log (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          adapter_name VARCHAR(32) NOT NULL,
+          event_count INTEGER NOT NULL,
+          success_count INTEGER NOT NULL,
+          failure_count INTEGER NOT NULL,
+          batch_id UUID NOT NULL,
+          latency_ms INTEGER,
+          error_message TEXT
+        )
+      `);
+      await qr.query(
+        `CREATE INDEX IF NOT EXISTS idx_${schemaName}_siem_fwd_ts ON "${schemaName}".siem_forward_log(timestamp DESC)`,
+      );
+      await qr.query(
+        `CREATE INDEX IF NOT EXISTS idx_${schemaName}_siem_fwd_adapter ON "${schemaName}".siem_forward_log(adapter_name)`,
+      );
+      await qr.query(
+        `CREATE INDEX IF NOT EXISTS idx_${schemaName}_siem_fwd_batch ON "${schemaName}".siem_forward_log(batch_id)`,
+      );
+
       // ===== WORM apsauga =====
       // PostgreSQL: REVOKE UPDATE, DELETE iš dabartinio app role'o.
       // Pastaba: aplikacijos vartotojas turi būti `current_user`; jei

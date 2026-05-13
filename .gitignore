@@ -10,6 +10,7 @@ Thumbs.db
 coverage/
 .idea/
 .vscode/
+.claude/
 *.tsbuildinfo
 playwright-report/
 test-results/

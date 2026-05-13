@@ -13,6 +13,7 @@ import { User } from '../users/entities/user.entity';
 import { PlatformUser } from '../users/entities/platform-user.entity';
 import { EnvService } from '../../config/env.validation';
 import { AuditModule } from '../audit/audit.module';
+import { OidcModule } from './oidc/oidc.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { AuditModule } from '../audit/audit.module';
       }),
     }),
     AuditModule,
+    OidcModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, MfaService, PasswordService],

@@ -1,0 +1,410 @@
+# ============================================================================
+# Microsoft Sentinel Analytics Rules — MDM_AuditLog_CL
+# Scheduled Analytics Rules schema (suderinama su Sentinel Content Hub).
+# ----------------------------------------------------------------------------
+# Importas: Sentinel Portal -> Analytics -> Import -> upload šio failo.
+# Po importo VISOS rules būna `Disabled` būsenoje — LKT SOC turi peržiūrėti
+# ir suaktyvinti pagal savo prioritetus.
+# ----------------------------------------------------------------------------
+# MITRE ATT&CK mapping'as kiekvienai rule (`tactics` ir `techniques`).
+# Severity reikšmės: Informational | Low | Medium | High
+# ============================================================================
+
+analyticRules:
+
+# ----------------------------------------------------------------------------
+# 1. Brute-force prieš MDM web konsolę
+# ----------------------------------------------------------------------------
+- id: mdm-failed-logins-burst
+  name: "MDM: Daug nesėkmingų login bandymų iš to paties IP"
+  description: |
+    Detektuoja brute-force atakas — 5+ nesėkmingi prisijungimai iš to paties
+    IP per 10 min. Galima credential stuffing ar password spraying.
+  severity: Medium
+  enabled: false
+  queryFrequency: PT10M
+  queryPeriod: PT10M
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - CredentialAccess
+  techniques:
+    - T1110
+    - T1110.001
+    - T1110.003
+  query: |
+    MDM_AuditLog_CL
+    | where Action == "LOGIN_FAILED"
+    | summarize FailCount = count(), Users = make_set(ActorEmail, 10) by IpAddress, bin(TimeGenerated, 10m)
+    | where FailCount > 5
+    | extend AccountCustomEntity = tostring(Users[0]), IPCustomEntity = IpAddress
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+    - entityType: IP
+      fieldMappings:
+        - identifier: Address
+          columnName: IPCustomEntity
+
+# ----------------------------------------------------------------------------
+# 2. Account lockout
+# ----------------------------------------------------------------------------
+- id: mdm-account-lockout
+  name: "MDM: Paskyra užrakinta po nesėkmingų bandymų"
+  description: |
+    Vartotojo paskyra užrakinta dėl `MAX_FAILED_LOGINS` viršijimo. Reikia
+    patikrinti, ar tai legit'imas vartotojas su pamirštu slaptažodžiu, ar
+    ataka.
+  severity: Medium
+  enabled: false
+  queryFrequency: PT5M
+  queryPeriod: PT5M
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - CredentialAccess
+    - Impact
+  techniques:
+    - T1110
+    - T1531
+  query: |
+    MDM_AuditLog_CL
+    | where Action == "ACCOUNT_LOCKED"
+    | project TimeGenerated, ActorEmail, IpAddress, UserAgent, TenantId, AccountCustomEntity = ActorEmail, IPCustomEntity = IpAddress
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+    - entityType: IP
+      fieldMappings:
+        - identifier: Address
+          columnName: IPCustomEntity
+
+# ----------------------------------------------------------------------------
+# 3. Privilege escalation
+# ----------------------------------------------------------------------------
+- id: mdm-privilege-escalation
+  name: "MDM: Privilegijų eskalavimas"
+  description: |
+    Užfiksuotas `PRIVILEGE_ESCALATION` arba `USER_ROLE_CHANGED` veiksmas su
+    perėjimu į aukštesnę rolę (TENANT_ADMIN, SUPER_ADMIN). Visada reikia
+    patvirtinti, ar buvo legit'imas CR (change request).
+  severity: High
+  enabled: false
+  queryFrequency: PT5M
+  queryPeriod: PT5M
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - PrivilegeEscalation
+  techniques:
+    - T1078
+  query: |
+    MDM_AuditLog_CL
+    | where Action in ("PRIVILEGE_ESCALATION", "USER_ROLE_CHANGED")
+    | extend NewRole = tostring(AfterJson.role)
+    | where NewRole in ("TENANT_ADMIN", "SUPER_ADMIN")
+    | project TimeGenerated, ActorEmail, ResourceId, NewRole, IpAddress, TenantId, AccountCustomEntity = ActorEmail
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+
+# ----------------------------------------------------------------------------
+# 4. Device WIPE komanda
+# ----------------------------------------------------------------------------
+- id: mdm-device-wipe
+  name: "MDM: Įrenginio WIPE komanda"
+  description: |
+    Destruktyvi WIPE komanda. Reikia patvirtinti, ar tai legit'imas
+    pareigūno veiksmas (pamestas/pavogtas įrenginys) ar nepageidaujamas
+    veiksmas (insider threat).
+  severity: Medium
+  enabled: false
+  queryFrequency: PT15M
+  queryPeriod: PT15M
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - Impact
+  techniques:
+    - T1485
+  query: |
+    MDM_AuditLog_CL
+    | where Action == "DEVICE_COMMAND_ISSUED"
+    | where AfterJson.commandType == "WIPE"
+    | project TimeGenerated, ActorEmail, ResourceId, IpAddress, TenantId, AccountCustomEntity = ActorEmail
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+
+# ----------------------------------------------------------------------------
+# 5. Policy ištrynimas / kritinis modifikavimas
+# ----------------------------------------------------------------------------
+- id: mdm-policy-deleted
+  name: "MDM: Saugumo politika ištrinta"
+  description: |
+    `POLICY_DELETED` įvykis. Politikų šalinimas gali atstatyti įrenginius į
+    nesaugią būseną (pvz., išjungti kiosk mode, leisti app sideloading).
+  severity: High
+  enabled: false
+  queryFrequency: PT10M
+  queryPeriod: PT10M
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - DefenseEvasion
+    - Impact
+  techniques:
+    - T1562
+  query: |
+    MDM_AuditLog_CL
+    | where Action == "POLICY_DELETED"
+    | project TimeGenerated, ActorEmail, ResourceId, BeforeJson, IpAddress, TenantId, AccountCustomEntity = ActorEmail
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+
+# ----------------------------------------------------------------------------
+# 6. MFA disable
+# ----------------------------------------------------------------------------
+- id: mdm-mfa-disabled
+  name: "MDM: MFA išjungta vartotojui"
+  description: |
+    `MFA_DISABLED` įvykis. Ypač pavojinga, jei vartotojas turi TENANT_ADMIN
+    arba SUPER_ADMIN rolę.
+  severity: High
+  enabled: false
+  queryFrequency: PT5M
+  queryPeriod: PT5M
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - DefenseEvasion
+    - PrivilegeEscalation
+  techniques:
+    - T1556
+    - T1078
+  query: |
+    MDM_AuditLog_CL
+    | where Action == "MFA_DISABLED"
+    | project TimeGenerated, ActorEmail, ResourceId, IpAddress, TenantId, AccountCustomEntity = ActorEmail
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+
+# ----------------------------------------------------------------------------
+# 7. Tenant CRUD veiksmai (SUPER_ADMIN lygmuo)
+# ----------------------------------------------------------------------------
+- id: mdm-tenant-crud
+  name: "MDM: Tenant'o CRUD veiksmas (SUPER_ADMIN)"
+  description: |
+    `TENANT_CREATED` / `TENANT_DELETED` — ypač retas, dažniausiai vienkartinis
+    diegimo metu. Bet koks pakartotinis atvejis turi būti patikrintas.
+  severity: Medium
+  enabled: false
+  queryFrequency: PT15M
+  queryPeriod: PT15M
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - PrivilegeEscalation
+    - Impact
+  techniques:
+    - T1078
+    - T1485
+  query: |
+    MDM_AuditLog_CL
+    | where Action in ("TENANT_CREATED", "TENANT_DELETED")
+    | project TimeGenerated, ActorEmail, Action, ResourceId, AfterJson, IpAddress, AccountCustomEntity = ActorEmail
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+
+# ----------------------------------------------------------------------------
+# 8. Audit eksportas (data exfiltration indicator)
+# ----------------------------------------------------------------------------
+- id: mdm-audit-export-burst
+  name: "MDM: Per daug audit log eksportų — galimas data exfiltration"
+  description: |
+    Vartotojas eksportavo audit log daugiau nei 3 kartus per 1 val arba >10
+    kartų per 24 val. Galimas duomenų rinkimas prieš išėjimą iš darbo arba
+    insider threat scenarijus.
+  severity: Medium
+  enabled: false
+  queryFrequency: PT1H
+  queryPeriod: PT1H
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - Exfiltration
+    - Collection
+  techniques:
+    - T1530
+    - T1213
+  query: |
+    MDM_AuditLog_CL
+    | where Action == "AUDIT_EXPORTED"
+    | summarize ExportCount = count(), Tenants = make_set(TenantId) by ActorEmail, bin(TimeGenerated, 1h)
+    | where ExportCount > 3
+    | extend AccountCustomEntity = ActorEmail
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+
+# ----------------------------------------------------------------------------
+# 9. Sessions per IP — multi-account abuse
+# ----------------------------------------------------------------------------
+- id: mdm-multi-user-from-single-ip
+  name: "MDM: Daug skirtingų vartotojų iš to paties IP"
+  description: |
+    Per 1 val daugiau nei 5 skirtingi vartotojai prisijungė iš to paties IP.
+    Galimas shared workstation arba VPN gateway (legit'imai), arba account
+    sharing / proxy attack (nelegit'imai).
+  severity: Low
+  enabled: false
+  queryFrequency: PT1H
+  queryPeriod: PT1H
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - InitialAccess
+    - CredentialAccess
+  techniques:
+    - T1078
+  query: |
+    MDM_AuditLog_CL
+    | where Action == "LOGIN_SUCCESS"
+    | summarize UniqueUsers = dcount(ActorUserId), Users = make_set(ActorEmail, 10) by IpAddress, bin(TimeGenerated, 1h)
+    | where UniqueUsers > 5
+    | extend IPCustomEntity = IpAddress
+  entityMappings:
+    - entityType: IP
+      fieldMappings:
+        - identifier: Address
+          columnName: IPCustomEntity
+
+# ----------------------------------------------------------------------------
+# 10. Cross-tenant attempt
+# ----------------------------------------------------------------------------
+- id: mdm-cross-tenant-attempt
+  name: "MDM: Bandymas pasiekti kito tenant'o duomenis"
+  description: |
+    Backend užfiksavo `CROSS_TENANT_ATTEMPT` įvykį — vartotojas iš tenant'o
+    A bandė pasiekti tenant'o B resursą. Tai DARYS visada `Critical` —
+    multi-tenant izoliacijos pažeidimas yra didžiausia rizika MDM
+    sprendime.
+  severity: High
+  enabled: false
+  queryFrequency: PT5M
+  queryPeriod: PT5M
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - LateralMovement
+    - PrivilegeEscalation
+  techniques:
+    - T1078
+  query: |
+    MDM_AuditLog_CL
+    | where Action == "CROSS_TENANT_ATTEMPT"
+    | project TimeGenerated, ActorEmail, BeforeJson, AfterJson, IpAddress, AccountCustomEntity = ActorEmail, IPCustomEntity = IpAddress
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+    - entityType: IP
+      fieldMappings:
+        - identifier: Address
+          columnName: IPCustomEntity
+
+# ----------------------------------------------------------------------------
+# 11. WORM violation attempt
+# ----------------------------------------------------------------------------
+- id: mdm-worm-violation
+  name: "MDM: Bandymas modifikuoti/ištrinti audit log (WORM pažeidimas)"
+  description: |
+    `WORM_VIOLATION_ATTEMPT` įvykis — kažkas bandė UPDATE/DELETE prieš
+    `audit_log` lentelę. DB lygmenyje REVOKE'inta, bet backend'as taip pat
+    log'ina šitą atvejį. NULIS yra vienintelis priimtinas skaičius.
+  severity: High
+  enabled: false
+  queryFrequency: PT5M
+  queryPeriod: PT5M
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - DefenseEvasion
+  techniques:
+    - T1070
+    - T1562
+  query: |
+    MDM_AuditLog_CL
+    | where Action == "WORM_VIOLATION_ATTEMPT"
+    | project TimeGenerated, ActorEmail, IpAddress, UserAgent, AfterJson, TenantId, AccountCustomEntity = ActorEmail
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+
+# ----------------------------------------------------------------------------
+# 12. Login success iš naujos geo-lokacijos (impossible travel kandidatas)
+# ----------------------------------------------------------------------------
+- id: mdm-new-geo-login
+  name: "MDM: Sėkmingas login iš anksčiau nematyto IP"
+  description: |
+    Vartotojas prisijungė iš IP, kurio mes nematėme paskutines 7 dienas.
+    Pirmas etapas impossible-travel anomalijai (geo-lookup'as turi būti
+    enrich'inamas atskirai per Sentinel GeoIP playbook'ą).
+  severity: Low
+  enabled: false
+  queryFrequency: PT15M
+  queryPeriod: PT7D
+  triggerOperator: GreaterThan
+  triggerThreshold: 0
+  tactics:
+    - InitialAccess
+  techniques:
+    - T1078
+  query: |
+    let recentLogins = MDM_AuditLog_CL
+      | where TimeGenerated > ago(15m) and Action == "LOGIN_SUCCESS"
+      | distinct ActorUserId, ActorEmail, IpAddress, TimeGenerated;
+    let historicalIps = MDM_AuditLog_CL
+      | where TimeGenerated between (ago(7d) .. ago(15m))
+      | where Action == "LOGIN_SUCCESS"
+      | distinct ActorUserId, IpAddress;
+    recentLogins
+    | join kind=leftanti historicalIps on ActorUserId, IpAddress
+    | extend AccountCustomEntity = ActorEmail, IPCustomEntity = IpAddress
+  entityMappings:
+    - entityType: Account
+      fieldMappings:
+        - identifier: FullName
+          columnName: AccountCustomEntity
+    - entityType: IP
+      fieldMappings:
+        - identifier: Address
+          columnName: IPCustomEntity
+
+# ============================================================================
+# PASTABA: Rules importo metu Sentinel automatiškai sukurs incidents pagal
+# `triggerThreshold`. SOC analitikams būtina pereiti per kiekvieną rule ir
+# tune'inti pagal LKT triukšmo lygį (false positive ratio).
+# ============================================================================

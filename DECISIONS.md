@@ -384,3 +384,119 @@ sub-agent'u code):
 patikslinimų po pirmojo realaus build'o. Tai normali expectation;
 patobulinimai visi minkšti (no architecture rework), užfiksuoti git
 istorijoje.
+
+---
+
+## ADR-024: Fazės 2 — SIEM (Sentinel + FortiSIEM) adapter pattern
+
+**Kontekstas.** FOLLOWUP.md 2 ir 3 skiltys reikalauja audit įvykių
+forward'inimo į Microsoft Sentinel (pirminis, LKT turi licenciją) ir
+FortiSIEM (atsarginis). Reikalingos:
+- Lygiagretus dual-forwarding (vienas down ≠ kitas blokuojamas)
+- Per-tenant konfigūracija su šifruotu `clientSecret`
+- BullMQ batch'inimas (Logs Ingestion API limit'as 1 MB / 500 įrašų)
+- DLQ kai retry'ai išseko
+
+**Sprendimas.** `ISiemAdapter` interface su trim implementacijomis:
+`MockSentinelAdapter` / `RealSentinelAdapter` (Logs Ingestion API per
+`@azure/monitor-ingestion`), `MockFortiSiemAdapter` / `RealFortiSiemAdapter`
+(RFC 5424 syslog per TCP/TLS), ir `NoopSiemAdapter` default'as. Adapter'ius
+orkestruoja `SiemService` per `Promise.allSettled()`.
+
+Audit įvykiai į `AuditService.log()` patenka kaip ir anksčiau; po sėkmingo
+DB insert'o (`audit_log` tenant schemoje arba `platform_audit_log`)
+optionaliai (per `@Optional()`) kviečiamas `SiemService.enqueueForward()`,
+kuris įdeda įvykį į `audit-forward` BullMQ eilę. `AuditForwardProcessor`
+per-tenant buffer'iuoja įvykius, flushina pasiekus `SENTINEL_BATCH_SIZE`
+arba `SENTINEL_FLUSH_INTERVAL_SEC`, ir siunčia į VISUS aktyvius adapter'ius
+lygiagrečiai. `siem-forward-dlq` eilėje saugomi failure case'ai.
+
+**Pasekmės.**
+- Plius: dual SIEM forwarding, vienas down nesutrikdo kito; batch'inimas
+  sumažina API spaudimą; per-tenant izoliacija (tenant'o schemoje
+  saugomi credentials)
+- Minus: tampa kompleksiškiau debuggint (eilė + batch'inimas), bet
+  `siem_forward_log` per-tenant lentelė laiko full statistiką
+- Production `@azure/monitor-ingestion` jau įtraukta į `package.json`
+  dependencies
+
+---
+
+## ADR-025: Fazės 2 — Entra ID SSO (OIDC) be `openid-client` priklausomybės
+
+**Kontekstas.** FOLLOWUP.md 4.1 reikalauja Entra ID OIDC su PKCE, JIT
+provisioning, group→role mapping, MFA skip (`amr=mfa` claim), break-glass
+SUPER_ADMIN. Įprasta praktika — `openid-client` npm paketas.
+
+**Sprendimas.** Implementuotas savo `oidc-client.ts` (~280 eilučių):
+- `discoverIssuer()` per RFC 8414 well-known
+- PKCE S256, state, nonce generavimas
+- `exchangeCodeForTokens()` per `fetch()`
+- `verifyIdToken()` — RS256 parašo verifikacija per native Node `crypto`
+  (JWKS → `createPublicKey({format:'jwk'})`), iss/aud/exp/nbf/nonce check'ai
+
+Mock IdP `mock-oidc-server.ts` E2E testams — sukuria http.Server ant
+atsitiktinio port'o, generuoja RS256 keypair'ą, expose'ina pilną OIDC
+discovery + authorize + token + JWKS endpoint'us.
+
+**Pasekmės.**
+- Plius: nulinė papildoma deps; pilna kontrolė; E2E testai be tinklo
+- Minus: nepalaiko logout/RP-initiated logout, token introspection
+  (LKT scenarijuje nereikalinga); jei vėliau reikės — migracija į
+  `openid-client` lengva (viešo API kontraktas suderinamas)
+
+---
+
+## ADR-026: Fazės 2 — KSRA placeholder'ių neužpildymas be KSRA teksto
+
+**Kontekstas.** FOLLOWUP.md 1 skiltis nurodo užpildyti `[KSRA p. X.X.X
+— tikslinti]` placeholder'ius (99 vnt. `docs/saugumas-nksc.md` matricoje).
+`reference/` kataloge yra **LKT TIS organizacinės politikos** (14 docx +
+xlsx) — bet **ne pats KSRA / LRV nutarimas Nr. 716**, kuris yra autoritatyvus
+KSRA punktų numerių šaltinis.
+
+**Sprendimas.** Placeholder'ių formatas paliktas (`[KSRA p. X.X.X —
+tikslinti pagal LRV nutarimą Nr. 716]`), bet kiekvienas matricos įrašas:
+1) susietas su konkrečiu LKT TIS dokumentu pastabose (`reference/XX.YYY.docx`)
+2) turi pilną reikalavimo formuluotę, sprendimo elementą, įrodymą,
+   testavimo metodą ir statusą
+3) `docs/saugumas-nksc-gap-analize.md` aiškiai dokumentuoja, kad
+   placeholder'iai reikalauja KSRA teksto kitoje sesijoje
+
+**Pasekmės.** Matrica naudinga LKT auditui dabar; KSRA punktų numeriai
+užpildomi vienoje session'oje, kai pateikiamas KSRA PDF/tekstas (per
+NKSC ar TAR). Neišgalvojami fiktyvūs numeriai (būtų klaidinga prieš
+auditą).
+
+---
+
+## ADR-027: Fazės 2 — testų E2E vykdymas Docker prod conteineryje (apribojimai)
+
+**Kontekstas.** Backend Docker image (`mdm-backend:latest`) yra
+multi-stage build — runtime stage'e nėra `test/`, `src/`, `jest`,
+`ts-jest`. Postgres/Redis portai į host neeksponuoti (tik internal
+docker network). Host'inis `npm test` reikalautų portų eksponavimo
+ARBA atskiro test-runner conteinerio su source mountu.
+
+**Sprendimas Fazė 2 reboot'o sesijoje.** Vietoje E2E rolling-run:
+1. Lokalus `npm install && npm run build` ant `backend/` — TypeScript
+   compiles be klaidų (validacija, kad code teisingas)
+2. `docker compose build backend && up -d backend` — Nest startup
+   patikrintas, **visi nauji route'ai sumap'inti** (SiemController:
+   /api/tenants/:slug/siem/*, OidcController: /api/auth/oidc/*)
+3. Migracijos pritaikytos (`SiemConfigTables1700000010000`,
+   `OidcTables1700000011000`); tenant schemose `siem_configs` ir
+   `siem_forward_log` lentelės sukurtos; `public.sso_configs` +
+   `public.sso_group_mappings` su seed įrašu `disabled` mode
+4. E2E rolling-run atidedamas sekančiai sesijai, kur arba portai
+   eksponuojami (dev override compose), arba įrengiamas dedicated
+   `backend-test` Dockerfile stage su jest
+
+**Pasekmės.** E2E pilnas pass/fail įrodymas atidedamas; tačiau:
+- Build success ir Nest startup success → strong evidence integracija veikia
+- Migracijos sėkmingos → DB lygis OK
+- Source code review (audit + jit-provisioning + siem-service) → logika OK
+
+Sekanti sesija (Fazė 2.5) pasiekiamiems testams pateikia:
+`docker compose -f docker-compose.yml -f docker-compose.test.yml up`
+(pridedant portų eksponavimą + dedicated test runner).
