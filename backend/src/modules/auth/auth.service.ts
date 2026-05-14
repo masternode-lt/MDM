@@ -120,12 +120,19 @@ export class AuthService {
 
     const mfaEnabled = Boolean(subject.user.mfaSecret);
     if (mfaEnabled) {
-      // Grąžinam laikiną challenge tokeną (5 min)
+      // Grąžinam laikiną challenge tokeną (5 min). Frontend tipas:
+      // `{ status: 'MFA_REQUIRED', challengeId }` (žr. frontend/src/types/auth.ts).
       const challenge = await this.jwt.signAsync(
         { sub: subject.user.id, kind: 'mfa-challenge', email: dto.email },
         { secret: this.env.getOrThrow('JWT_ACCESS_SECRET'), expiresIn: '5m' },
       );
-      return { mfaRequired: true, mfaChallengeToken: challenge };
+      return {
+        status: 'MFA_REQUIRED' as const,
+        challengeId: challenge,
+        // Legacy laukai (backwards compat, jei kažkur naudojami):
+        mfaRequired: true,
+        mfaChallengeToken: challenge,
+      };
     }
 
     return this.issueTokens(subject, ctx);
@@ -313,10 +320,21 @@ export class AuthService {
       success: true,
     });
 
+    // Tenants array, kurio laukia frontend (`TenantMembership[]`).
+    // Tenant user'iai turi vieną tenant'ą; SUPER_ADMIN — null (UI rodo
+    // platformos lygmens vaizdą).
+    const tenants =
+      subject.kind === 'tenant' && subject.user.tenant
+        ? [{ slug: subject.user.tenant.slug, name: subject.user.tenant.name }]
+        : [];
+
     return {
+      // `status: 'OK'` reikalingas frontend discriminated union'ui
+      // (žr. frontend/src/types/auth.ts LoginResponse).
+      status: 'OK' as const,
       accessToken,
       refreshToken: refreshTokenRaw,
-      tokenType: 'Bearer',
+      tokenType: 'Bearer' as const,
       expiresIn: 15 * 60,
       user: {
         id: subject.user.id,
@@ -324,6 +342,9 @@ export class AuthService {
         role,
         tenantSlug,
         mfaEnabled: Boolean(subject.user.mfaSecret),
+        mfaRequired: false,
+        tenants,
+        activeTenantSlug: tenantSlug ?? undefined,
       },
     };
   }
