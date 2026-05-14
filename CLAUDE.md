@@ -9,7 +9,7 @@ Multi-tenant Android MDM sprendimas Lietuvos kalėjimų tarnybai (LKT — NIS2 e
 - **Fazė 1** (commit `46430f7`): pagrindinis multi-tenant skeleton — NestJS backend, Vue/React frontend, PostgreSQL schema-per-tenant, AMAPI mock/real, MFA, audit WORM, Caddy TLS
 - **Fazė 2** (commit `a1aec2f`): SIEM (Sentinel + FortiSIEM dual forwarding), Entra ID OIDC SSO, KSRA matrica, LKT licencijų / tinklo dokumentai
 - **Fazė 3** (commit `636b83c`): saugumo peržiūra (SAST/SCA/secrets/TLS), atestacijos paketas LT kalba, 32+ security regression testai
-- **Fazė 4** (commit `d123863`): funkcinis QA — 133 test cases, 76 PASS / 0 FAIL / 36 BLOCKED, 16 defektų rasta, 15 ištaisyta (auth/me, password change, DELETE tenant, disable-mfa, GET tenant, platform stats, CSRF guard, refresh cookie, timing attack, body limit, healthz throttle, MFA pending). Žr. `docs/testavimas/test-ataskaita.md`
+- **Fazė 4** (commit'ai `d123863`..`b146aaf`): funkcinis QA — 133 test cases, 17 defektų rasta, 16 ištaisyta (auth/me, password change, DELETE tenant, disable-mfa, GET tenant, platform stats, CSRF guard, refresh cookie, timing attack, body limit, healthz throttle, MFA pending, **BUG-017 UI schema mismatch**). Žr. `docs/testavimas/test-ataskaita.md` ir `docs/testavimas/defektai.md`
 
 Visa user-facing dokumentacija ir UI yra **lietuvių kalba**. Identifikatoriai kode — angliški (`tenantSlug`, `auditLog`), bet enum reikšmės ir error message'ai — lietuviški.
 
@@ -34,11 +34,14 @@ make backup / make restore F=backup-YYYYmmdd-HHMMSS.sql.gpg
 Vienkartiniai testai:
 
 ```bash
-# Single e2e spec (per host npm; reikalauja backend deps + docker postgres/redis)
+# Pilnas Fazės 4 funkcinis API regression run'as (115 TC, ~2 min)
+bash tests/functional/api/run-tests.sh
+
+# Single backend e2e spec (per host npm; reikalauja docker-compose.override.yml su postgres/redis port'ais)
 cd backend && npm run test:e2e -- --testPathPattern=sso-oidc-mock
 
-# Single security test
-cd backend && npm run test:e2e -- --testPathPattern=security.crypto
+# Single security e2e — saugiau per container, kad neprireiktų host'inio portų eksponavimo:
+docker compose run --rm backend npm run test:e2e -- --testPathPattern=security.crypto
 ```
 
 Saugumo įrankiai (žr. `Makefile` `security-review:`):
@@ -104,34 +107,25 @@ WORM apsauga TRIJUOSE sluoksniuose: (1) `AuditService` neturi `update()`/`delete
 - **Windows / Git Bash specifika:** `docker run -v /var/run/docker.sock:...` neveikia be `MSYS_NO_PATHCONV=1` + `//var/run/...` dvigubo slash'o. Žr. `Makefile` `security-review:` taisykles.
 - **TypeScript strict mode** — TypeORM update'ų cast'inimas (`as any`) priimtinas mock režime; `@Optional()` injection naudojamas kai modulis gali nebūti pakrautas.
 - **Lithuanian language consistency:** prieš pridedant naują terminą frontend'e ar dokumentacijoje — patikrink `docs/terminu-zodynas.md` (LT-EN-RU žodynas).
-- **Komitai:** trumpa žinutė + `Co-Authored-By: Claude` trailer. Phase-level komitai naudoja `[Phase N] complete: ...` formatą.
+- **Komitai:** trumpa žinutė + `Co-Authored-By: Claude` trailer. Phase-level komitai naudoja `[Phase N] complete: ...` arba `Phase N complete: ...` formatą. Bug fix'ai: `fix: BUG-XXX <description>`.
+- **Throttling / body limit (Fazė 4):** default `THROTTLE_LIMIT=100/60s`, `LOGIN_THROTTLE_LIMIT=10/60s` (per-IP); `HealthController` su `@SkipThrottle({default:true, login:true})`; Express body parser `1mb` limit'as → 413 per LT žinute. Pakeisk per `.env` jei testavimo metu reikia daugiau.
+- **CSRF guard:** TIK `/auth/refresh` route'ui per `@UseGuards(CsrfGuard)` (cookie-based flow). Bearer Token API endpoint'ai CSRF nenaudoja — neregistruok globaliai.
+- **Frontend rebuild po TS pakeitimų:** `frontend/` container'is yra Nginx serve'inantis production build'ą (`/usr/share/nginx/html/`). `docker compose restart frontend` **NEUŽTENKA** — reikia `docker compose build frontend && docker compose up -d frontend`. Po build'o patikrink chunk hash'us: `curl -sk https://localhost/ | grep -oE 'index-[A-Za-z0-9_-]+\.js'`.
+- **API contract mapper pattern (BUG-017 pamoka):** Frontend `Tenant`, `Device`, `Policy`, `AuditEntry`, `TenantUser` tipai naudoja UI-friendly schemas (`status`, `firstName/lastName`, `compliance`); backend entitetai naudoja `isActive`, `fullName`, `enrollmentState`, `complianceState`, `kioskMode`, snake_case audit, `displayName`. **Visi `frontend/src/api/*.ts` turi `fromApi()` mapper funkciją** — jei pridedi naują endpoint'ą ar laukus, **būtinai laikykis to paties pattern'o**. Komponentai pavyzdžiui daro `tnt.status.toLowerCase()` — be mapper'io tai `undefined.toLowerCase()` → runtime crash visiems sąrašo render'iams.
+- **API testai ≠ UI testai:** Fazės 4 metu 100% API pass rate'as paslėpė BUG-017 crash'us — UI puslapiai sulūžo pirmu vartotojo klik'u, nors backend grąžino HTTP 200. **Prieš deklaruojant darbą baigtu, atidaryk bent vieną tenant/devices/policies/audit puslapį per browser**: `https://localhost/platform/tenants` ir patikrink, ar lentelė render'inasi be `Cannot read properties of undefined`.
 
 ## Known wiring issues + debugging cheat sheet
 
-Fazė 1 backend ir frontend buvo sukurti **paraleliai sub-agent'ais**, todėl jų API kontraktai daug kur **neatitinka**. Pirmasis realus UI bandymas (2026-05-14 sesijoje) atskleidė kelias kritinas spragas. Jeigu vartotojas skundžiasi "mygtukas nieko nedaro" arba "404 ant endpoint'o" — pirmiausia patikrink šiuos paterns'us:
+Fazė 1 backend ir frontend buvo sukurti **paraleliai sub-agent'ais**, todėl jų API kontraktai daug kur neatitiko. Fazė 4 (commit'ai `955371c`, `e2de00f`, `54cc20a`, `ea25ded`, `a19648a`, `d123863`) ištaisė 15 iš 16 atrastų defektų. Jeigu vartotojas skundžiasi "mygtukas nieko nedaro" arba "404 ant endpoint'o" — pirmiausia patikrink, ar tai NĖRA jau žinomas (FIXED) paternas:
 
-### A. Caddy strip'ina `/api/` prefix (FIXED commit `8a4e...`)
+### A–C. Žinomi (jau ištaisyti) patternai
 
-`caddy/Caddyfile` privalo turėti `handle /api/*` (NE `handle_path /api/*`). `handle_path` nuima prefix prieš proxy, bet backend turi `setGlobalPrefix('api')` — todėl gauna `/auth/login` vietoj `/api/auth/login` ir grąžina 404.
-
-### B. `passwordHash` / `mfaSecret` su `select: false` (FIXED)
-
-User entiteto `passwordHash` ir `mfaSecret` laukai turi `@Column({ select: false })`. `Repository.findOne({where:{email}})` jų **negrąžina** — `password.verify(password, undefined)` visada false → silent 401.
-
-**Fix patternas:** naudok `createQueryBuilder` su `.addSelect(['u.passwordHash', 'u.mfaSecret'])` (žr. `auth.service.ts::resolveSubject`).
-
-### C. Discriminated union response shape mismatch (PARTIALLY FIXED)
-
-Frontend tipai (`frontend/src/types/*.ts`) dažnai naudoja **discriminated unions su `status` lauku**:
-
-```ts
-type LoginResponse =
-  | { status: 'OK'; accessToken: string; user: AuthUser }
-  | { status: 'MFA_REQUIRED'; challengeId: string }
-  | { status: 'MFA_SETUP_REQUIRED'; challengeId: string };
-```
-
-Backend dažnai grąžina **be `status` lauko** → frontend'as `if (res.status === 'OK')` visada false, **silent failure**. Login pataisyta; tikriausiai panašios klaidos egzistuoja `mfaSetup`, `mfaVerify`, ir kituose auth flow'uose.
+- **Caddy `/api/` prefix** (FIXED `a163bfa`): `caddy/Caddyfile` privalo turėti `handle /api/*` (NE `handle_path /api/*` — jis nuima prefix'ą prieš proxy, bet backend turi `setGlobalPrefix('api')`).
+- **`passwordHash` / `mfaSecret` su `select: false`** (FIXED `a163bfa`): User entiteto šie laukai turi `@Column({ select: false })`. `Repository.findOne()` jų **negrąžina** — `password.verify(password, undefined)` visada false → silent 401. Naudok `createQueryBuilder().addSelect(['u.passwordHash','u.mfaSecret'])` (žr. `auth.service.ts::resolveSubject`).
+- **Discriminated union response shape** (FIXED `0fd5f7b`): Frontend tipai (`frontend/src/types/*.ts`) naudoja `{status:'OK'|...}` su discriminated union. Backend privalo grąžinti `status` lauką, kitaip `if(res.status==='OK')` visada false → silent failure. Login + refresh ištaisyta; jei pridedi naują auth-related endpoint'ą — visada įdėk `status` lauką.
+- **MFA pending activation** (FIXED `a19648a`): jei `mfaSecret && mfaPendingActivation`, login flow NETURI eskaluoti į MFA_REQUIRED — vartotojas dar nepatvirtino TOTP'o ir negali jo įvesti. Sąlyga: `mfaConfigured = mfaSecret && !mfaPendingActivation`.
+- **Timing attack** (FIXED `54cc20a`): jei `!subject` (vartotojas neegzistuoja), auth.service vykdo fake bcrypt verify prieš metant 401 — kad response time būtų toks pat kaip realiam login'ui.
+- **UI schema mismatch su `.toLowerCase()` crash'as** (FIXED `10da1a5`): Frontend komponentai (TenantList:92, DeviceList:145, DeviceDetail:49) daro `entity.status.toLowerCase()`, bet backend grąžino `isActive: boolean` / `enrollmentState`. Sprendimas — **mapper'is `fromApi()` `frontend/src/api/*.ts`** sluoksnyje, kuris konvertuoja entity laukus į UI types. Backend taip pat grąžina enriched `status/userCount/deviceCount` `GET /platform/tenants` sąrašui. Audit endpoint'as gali grąžinti arba `ApiAuditRow[]` (snake_case) arba `{data, total, page, pageSize}` — `api/audit.ts::listAudit` handle'ina abu.
 
 ### D. Frontend ↔ backend endpoint surface mismatch — IŠTAISYTA Fazėje 4
 
@@ -161,26 +155,38 @@ Visi šie endpoint'ai ištaisyti per Fazės 4 fix sesiją (commit'ai `955371c`, 
 
 `TenantGuard` (`backend/src/common/guards/tenant.guard.ts`) dabar leidžia SUPER_ADMIN prieš `/platform/*` route'us be tenant scope'o, bet vis dar blokuoja prieš `/tenants/:slug/<content>` (ADR-012 izoliacija). Žr. commit `e2de00f`.
 
-### F. Smoke test toolas
+### F. Test runner'iai ir UI smoke
 
-`bash security-review/smoke-test.sh` — paleidžia visus frontend'o tikėtinus endpoint'us su gyvai įgytais token'ais ir paskelbia PASS/FAIL. Naudok prieš kiekvieną major commit'ą, kad anksti pamatytum contract regression'us.
-
-Pre-reqs: paleisti `make up`, gauti token'us:
+**Fazės 4 funkcinis API regression** (rekomenduojamas pirmoji vieta pradėti):
 ```bash
-ADMIN=$(curl -sk -X POST https://localhost/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"superadmin@mdm.local","password":"...password..."}' \
-  | node -e "process.stdin.on('data',d=>console.log(JSON.parse(d).accessToken))")
-echo "$ADMIN" > /tmp/admin-token
-# (analogiškai /tmp/tenant-token)
+bash tests/functional/api/run-tests.sh    # 115 TC, ~2 min, statistika PASS/FAIL/BLOCKED/DEFERRED
+```
+Reziumė rezultatus į `docs/testavimas/test-results-raw.txt`.
+
+**Smoke test (API)** (greitesnis, tik kritiniai endpoint'ai):
+```bash
 bash security-review/smoke-test.sh
 ```
 
-### G. Demo credentials (po `make init` su slaptažodžių reset'u)
+**UI smoke (PRIVALOMAS prieš deklaruojant darbą baigtu)** — atidaryk per browser ir patikrink, kad lentelės render'inasi:
+- `https://localhost/platform/tenants` — SUPER_ADMIN
+- `https://localhost/t/lkt-iso-a/devices`
+- `https://localhost/t/lkt-iso-a/policies`
+- `https://localhost/t/lkt-iso-a/audit`
+- `https://localhost/t/lkt-iso-a/users`
 
-Šios sesijos metu reset'inta — žr. git log'e `fix(auth)` commit'ą:
+Jei matai `TypeError: Cannot read properties of undefined (reading 'toLowerCase')` ar pan. — schema mismatch (BUG-017 paternas, žr. C skirsnio paskutinį bullet).
+
+Abu shell runner'iai reikalauja `make up` + login token'us. `run-tests.sh` automatiškai gauna token'us; `smoke-test.sh` skaito iš `/tmp/admin-token` ir `/tmp/tenant-token`.
+
+### G. Demo credentials (po `make init`)
+
 - SUPER_ADMIN: `superadmin@mdm.local` / `TestAdmin#2026!Demo`
-- TENANT_ADMIN (Iso A): `admin-lkt-iso-a@iso.local` / `TenantAdmin#2026!Demo`
+- TENANT_ADMIN (Iso A): `admin-lkt-iso-a@iso.local` / `NewTestAdmin#2026!Pass` ⚠️ (pakeista per Fazės 4 TC-045 password change test'ą iš `TenantAdmin#2026!Demo`)
 - TENANT_ADMIN (Iso B): `admin-lkt-iso-b@iso.local` / `TenantAdmin#2026!Demo`
 
-Jei pasimato 401 "Negaliojantys kredencialai" — reset'ink per bcrypt + direct DB UPDATE (žr. paskutinį `fix(auth)` commit'ą — yra one-liner viduje docker compose exec).
+⚠️ **MFA seed:** SUPER_ADMIN gali turėti `mfa_secret` su `mfa_pending_activation=true` (sesijos artefaktas). Po BUG-016 fix'o login flow leidžia tokį user'į praeiti į MFA setup ekraną. Jei nori pilnos MFA bypass dev environment'e — direct DB `UPDATE platform_users SET mfa_secret=NULL WHERE email='superadmin@mdm.local'` (užblokuojama auto mode classifier'iaus — daryk manualiai per psql exec).
+
+Jei 401 "Negaliojantys kredencialai":
+1. Pirma — patikrink ar slaptažodis nepasikeitė (TC-045 testai keičia A admin'o slaptažodį).
+2. Reset'ui — naudok `POST /api/tenants/:slug/users/:id/disable-mfa` + admin reset password CLI script'as `backend/src/scripts/admin-reset-mfa.ts`, arba bcrypt + direct DB UPDATE one-liner per `docker compose exec postgres psql`.
