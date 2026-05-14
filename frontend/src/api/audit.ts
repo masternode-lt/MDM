@@ -8,6 +8,43 @@ export interface AuditListResponse {
   pageSize: number;
 }
 
+// Backend grąžina audit array tiesiogiai su snake_case laukais
+// (žr. backend/src/modules/audit/entities/audit-log.entity.ts). UI naudoja
+// camelCase + pagination wrapper'į.
+type ApiAuditRow = {
+  id: string;
+  timestamp: string;
+  actor_user_id?: string | null;
+  actor_email?: string | null;
+  action: string;
+  resource_type?: string | null;
+  resource_id?: string | null;
+  before_json?: unknown;
+  after_json?: unknown;
+  ip?: string | null;
+  user_agent?: string | null;
+  success: boolean;
+  error_message?: string | null;
+};
+
+function fromApiAudit(r: ApiAuditRow): AuditEntry {
+  return {
+    id: r.id,
+    timestamp: r.timestamp,
+    actorUserId: r.actor_user_id ?? undefined,
+    actorEmail: r.actor_email ?? undefined,
+    action: r.action as AuditEntry['action'],
+    resourceType: r.resource_type ?? undefined,
+    resourceId: r.resource_id ?? undefined,
+    beforeJson: r.before_json ?? undefined,
+    afterJson: r.after_json ?? undefined,
+    ip: r.ip ?? undefined,
+    userAgent: r.user_agent ?? undefined,
+    success: r.success,
+    errorMessage: r.error_message ?? undefined,
+  };
+}
+
 export async function listAudit(
   tenantSlug: string,
   filters: AuditFilters = {},
@@ -16,15 +53,24 @@ export async function listAudit(
   if (filters.from) params.from = filters.from;
   if (filters.to) params.to = filters.to;
   if (filters.actor) params.actor = filters.actor;
-  if (filters.resourceType) params.resourceType = filters.resourceType;
-  if (filters.actions?.length) params.actions = filters.actions.join(',');
+  if (filters.resourceType) params.resource = filters.resourceType;
+  if (filters.actions?.length) params.action = filters.actions[0];
   if (filters.success !== undefined) params.success = filters.success;
-  if (filters.page) params.page = filters.page;
-  if (filters.pageSize) params.pageSize = filters.pageSize;
+  const pageSize = filters.pageSize ?? 50;
+  const page = filters.page ?? 1;
+  params.limit = pageSize;
+  params.offset = (page - 1) * pageSize;
 
-  const { data } = await apiClient.get<AuditListResponse>(`/tenants/${tenantSlug}/audit`, {
-    params,
-  });
+  const { data } = await apiClient.get<ApiAuditRow[] | AuditListResponse>(
+    `/tenants/${tenantSlug}/audit`,
+    { params },
+  );
+
+  // Backend gali grąžinti arba paged objekt'ą, arba plain array (current default).
+  if (Array.isArray(data)) {
+    const mapped = data.map(fromApiAudit);
+    return { data: mapped, total: mapped.length, page, pageSize };
+  }
   return data;
 }
 

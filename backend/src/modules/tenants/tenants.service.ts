@@ -22,6 +22,22 @@ export interface PlatformStats {
   totalAuditEntries: number;
 }
 
+export interface TenantListItem {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  schemaName: string;
+  schemaVersion: number;
+  isActive: boolean;
+  status: 'ACTIVE' | 'INACTIVE';
+  userCount: number;
+  deviceCount: number;
+  auditRetentionDays: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 @Injectable()
 export class TenantsService {
   private readonly logger = new Logger(TenantsService.name);
@@ -55,8 +71,55 @@ export class TenantsService {
     return tenant;
   }
 
-  list(): Promise<Tenant[]> {
-    return this.tenants.find();
+  /**
+   * Sąrašas tenant'ų su agregatais — frontend'as tikisi `status`, `userCount`,
+   * `deviceCount` laukų (žr. frontend/src/types/tenant.ts).
+   * Naudoja `Promise.allSettled` per-tenant — vienas pažeistas tenant'as
+   * nesustabdo viso sąrašo.
+   */
+  async list(): Promise<TenantListItem[]> {
+    const tenants = await this.tenants.find();
+    return Promise.all(
+      tenants.map(async (t) => {
+        let userCount = 0;
+        let deviceCount = 0;
+        // SQL injection apsauga: schemaName turi atitikti pattern'ą
+        if (/^tenant_[a-z0-9_]+$/.test(t.schemaName)) {
+          try {
+            const u = await this.dataSource.query(
+              `SELECT COUNT(*)::int AS c FROM public.platform_users_in_tenant WHERE tenant_id = $1`,
+              [t.id],
+            );
+            userCount = u[0]?.c ?? 0;
+          } catch {
+            /* ignoruoti */
+          }
+          try {
+            const d = await this.dataSource.query(
+              `SELECT COUNT(*)::int AS c FROM "${t.schemaName}".devices`,
+            );
+            deviceCount = d[0]?.c ?? 0;
+          } catch {
+            /* schema gali neturėti devices lentelės */
+          }
+        }
+        return {
+          id: t.id,
+          slug: t.slug,
+          name: t.name,
+          description: t.description,
+          schemaName: t.schemaName,
+          schemaVersion: t.schemaVersion,
+          isActive: t.isActive,
+          status: t.isActive ? 'ACTIVE' : 'INACTIVE',
+          userCount,
+          deviceCount,
+          auditRetentionDays: t.auditRetentionDays,
+          createdAt: t.createdAt,
+          updatedAt: t.updatedAt,
+        };
+      }),
+    );
   }
 
   async findBySlug(slug: string): Promise<Tenant> {
