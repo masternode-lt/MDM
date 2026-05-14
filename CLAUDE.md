@@ -89,17 +89,24 @@ WORM apsauga TRIJUOSE sluoksniuose: (1) `AuditService` neturi `update()`/`delete
 - `BullModule.forRoot` yra `DevicesModule`'e; `SiemModule` registruoja `audit-forward` ir `siem-forward-dlq` queues. AppModule imports order: DevicesModule prieš SiemModule.
 - `EncryptionModule`, `AuditModule`, `TenantContextModule`, `SiemModule` yra `@Global()` — providers pasiekiami visur be papildomo importo
 
+### Frontend architektūra
+
+- **Stack:** React 18 + Vite + TanStack Query + react-router-dom + i18next (LT/EN) + Tailwind + shadcn-ui komponentų rinkinys.
+- **Bundling:** Vite generuoja **vieną main `index-*.js`** + **vieną chunk per puslapį** (`TenantsPage-*.js`, `DevicesPage-*.js`, etc.) per `React.lazy()` route splitting. `api/*.ts` moduliai turi savo chunk'us (`tenants-*.js`, `devices-*.js`). Pakeitus vieną `api/X.ts` failą — pasikeičia tik to modulio chunk hash'as, main bundle dažnai lieka identiškas (todėl `index-XXX.js` failo pavadinimas gali nesikeisti po build'o — tai NĖRA bug'as).
+- **State:** TanStack Query cache'as su 5 min stale time. `useQuery({queryKey:['tenants']})` pattern'as; mutations'os naudoja `queryClient.invalidateQueries`.
+- **Auth:** Access tokenas in-memory (`useAuth` hook'as), refresh tokenas httpOnly cookie. `apiClient` (axios) interceptor'ius pridėjo Bearer header + automatinį refresh prie 401. `withCredentials: true` reikalauja CORS allow + same-origin (Caddy proxy).
+- **API mapper layer (BUG-017 fix):** kiekvienas `frontend/src/api/*.ts` turi `fromApi()` funkciją, kuri konvertuoja backend entity laukus į UI types (žr. „API contract mapper pattern" Working in this repo skiltyje).
+
 ## Documentation map
 
-- `PROMPT.md`, `FOLLOWUP.md`, `SECURITY-REVIEW.md`, `TESTING.md` — keturių fazių užduočių aprašymai (referenciniai, nekeisti)
-- `DECISIONS.md` — 31 ADR'as (architektūriniai sprendimai su pasekmėmis); **pridėk naują ADR po kiekvieno nemodifikalaus sprendimo**
-- `RUNBOOK.md` — operacinės procedūros (Fazė 1 pagrindas + Fazės 2/3 papildymai 11–13 skiltyse)
-- `docs/saugumas-nksc.md` — KSRA atitikties matrica (99 placeholder'iai laukia LRV Nr. 716 teksto — žr. ADR-026)
-- `docs/atestacija/` — 5 dokumentai LT kalba LKT priėmimui (Fazė 3)
-- `docs/testavimas/` — Fazės 4 ataskaitos: `test-ataskaita.md` (detali), `test-ataskaita-santrauka.md` (executive), `defektai.md` (16 bug'ų), `test-planas.md` (133 TC), `atidetos-problemos.md`, `test-run-FINAL.log`
-- `security-review/findings.md` — 13 detaliai dokumentuotų findings
-- `tests/functional/api/run-tests.sh` — Fazės 4 API test runner (115 atliekamų TC, 76 PASS / 0 FAIL)
-- `reference/` — LKT TIS organizacinės politikos (14 .docx + .xlsx), cituojamos KSRA matricoje
+- `PROMPT.md`, `FOLLOWUP.md`, `SECURITY-REVIEW.md`, `TESTING.md` — keturių fazių užduočių aprašymai (referenciniai, **nekeisti**)
+- `DECISIONS.md` — 31 ADR'as. **Pridėk naują ADR po kiekvieno nemodifikalaus sprendimo.**
+- `RUNBOOK.md` — operacinės procedūros (Fazės 1 pagrindas + 2/3 papildymai 11–13 skiltyse)
+- `docs/atestacija/` — 5 LT dokumentai LKT priėmimui (Fazė 3)
+- `docs/testavimas/` — Fazės 4 ataskaitos (`test-ataskaita.md`, `defektai.md` 17 bug'ų, `test-planas.md`, `atidetos-problemos.md`)
+- `docs/saugumas-nksc.md` — KSRA atitikties matrica (placeholder'iai laukia LRV Nr. 716, žr. ADR-026)
+- `security-review/findings.md` — 13 saugumo findings (Fazė 3)
+- `reference/` — LKT TIS .docx politikos, cituojamos KSRA matricoje
 
 ## Working in this repo
 
@@ -189,4 +196,15 @@ Abu shell runner'iai reikalauja `make up` + login token'us. `run-tests.sh` autom
 
 Jei 401 "Negaliojantys kredencialai":
 1. Pirma — patikrink ar slaptažodis nepasikeitė (TC-045 testai keičia A admin'o slaptažodį).
-2. Reset'ui — naudok `POST /api/tenants/:slug/users/:id/disable-mfa` + admin reset password CLI script'as `backend/src/scripts/admin-reset-mfa.ts`, arba bcrypt + direct DB UPDATE one-liner per `docker compose exec postgres psql`.
+2. Jei 429 — login throttle 10/60s/IP (Fazė 4), palauk minutę.
+3. Reset password per CLI:
+   ```bash
+   docker compose exec backend node -e "
+     const bcrypt=require('bcrypt');
+     bcrypt.hash('NewSecure#2026!Pass',12).then(h=>console.log(h))
+   "
+   # Tada DB UPDATE su gauto hash'o reikšme:
+   docker compose exec postgres psql -U mdm -d mdm -c \
+     "UPDATE tenant_lkt_iso_a.users SET password_hash='<hash>' WHERE email='admin-lkt-iso-a@iso.local';"
+   ```
+4. MFA reset: `POST /api/tenants/:slug/users/:id/disable-mfa` (admin token) arba CLI `backend/src/scripts/admin-reset-mfa.ts`.
