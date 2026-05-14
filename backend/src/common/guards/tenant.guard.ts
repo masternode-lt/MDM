@@ -36,8 +36,17 @@ export class TenantGuard implements CanActivate {
     const user = req.user as AuthenticatedUser | undefined;
     if (!user) throw new ForbiddenException('Nera autentifikuoto vartotojo');
 
-    // SUPER_ADMIN izoliuotas nuo tenant turinio (ADR-012)
+    // BUG-E (CLAUDE.md): SUPER_ADMIN gali pasiekti `/platform/*` route'us
+    // (tenant metaduomenys, stats, sukūrimas, pašalinimas). Tai NĖRA tenant
+    // TURINIO prieiga (audit log, devices, users) — tai platform valdymo
+    // route'ai, skirti būtent SUPER_ADMIN'ui (ADR-012 leidžia metaduomenis).
+    const path: string = req.path || req.url || '';
+    const isPlatformRoute = path.startsWith('/platform/') || path.startsWith('/api/platform/');
+
+    // SUPER_ADMIN izoliuotas nuo tenant TURINIO (ADR-012), bet platformos
+    // valdymo route'uose — turi pilną prieigą.
     if (user.role === 'SUPER_ADMIN') {
+      if (isPlatformRoute) return true;
       throw new ForbiddenException(
         'SUPER_ADMIN negali pasiekti tenant turinio. Naudokite /platform/* endpoint\'us.',
       );

@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -58,6 +59,18 @@ export class PoliciesController {
   @Audit({ action: AuditAction.POLICY_UPDATED, resourceType: 'policy' })
   @ApiOperation({ summary: 'Atnaujinti politiką' })
   update(
+    @Param('slug') _slug: string,
+    @Param('id') id: string,
+    @Body() dto: UpdatePolicyDto,
+  ) {
+    return this.policies.update(id, dto);
+  }
+
+  @Put(':id')
+  @Roles('TENANT_ADMIN')
+  @Audit({ action: AuditAction.POLICY_UPDATED, resourceType: 'policy' })
+  @ApiOperation({ summary: 'Atnaujinti politiką (PUT alias)' })
+  updatePut(
     @Param('slug') _slug: string,
     @Param('id') id: string,
     @Body() dto: UpdatePolicyDto,

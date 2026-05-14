@@ -1,11 +1,14 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
@@ -41,12 +44,39 @@ export class TenantsController {
     return this.tenants.create(dto);
   }
 
+  @Get(':slug')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Vienas tenant pagal slug' })
+  @ApiResponse({ status: 200 })
+  @ApiResponse({ status: 404, description: 'Tenant nerastas' })
+  findOne(@Param('slug') slug: string) {
+    return this.tenants.findBySlug(slug);
+  }
+
   @Patch(':slug')
   @Roles('SUPER_ADMIN')
   @Audit({ action: AuditAction.TENANT_UPDATED, resourceType: 'tenant' })
   @ApiOperation({ summary: 'Atnaujinti tenant metaduomenis' })
   update(@Param('slug') slug: string, @Body() dto: UpdateTenantDto) {
     return this.tenants.update(slug, dto);
+  }
+
+  @Put(':slug')
+  @Roles('SUPER_ADMIN')
+  @Audit({ action: AuditAction.TENANT_UPDATED, resourceType: 'tenant' })
+  @ApiOperation({ summary: 'Atnaujinti tenant metaduomenis (PUT alias)' })
+  updatePut(@Param('slug') slug: string, @Body() dto: UpdateTenantDto) {
+    return this.tenants.update(slug, dto);
+  }
+
+  @Delete(':slug')
+  @Roles('SUPER_ADMIN')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Ištrinti tenant (drop\'ina schemą + visus duomenis)' })
+  @ApiResponse({ status: 204, description: 'Tenant ištrintas' })
+  @ApiResponse({ status: 404, description: 'Tenant nerastas' })
+  async delete(@Param('slug') slug: string) {
+    await this.tenants.deleteTenant(slug);
   }
 
   @Get(':slug/stats')

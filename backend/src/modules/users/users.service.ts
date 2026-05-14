@@ -91,6 +91,24 @@ export class UsersService {
     if (!res.affected) throw new NotFoundException('Vartotojas nerastas');
   }
 
+  /**
+   * BUG-004: Atstato vartotojo MFA — išvalo TOTP secret'ą ir pažymi
+   * `pendingActivation=true`, kad sekantis login'as priverstų MFA setup'ą.
+   * Naudoja admin'as kai vartotojas pametė autentikatorių.
+   */
+  async disableMfa(slug: string, id: string): Promise<void> {
+    const tenant = await this.tenants.findOne({ where: { slug } });
+    if (!tenant) throw new NotFoundException(`Tenant'as "${slug}" nerastas`);
+
+    const user = await this.users.findOne({ where: { id, tenantId: tenant.id } });
+    if (!user) throw new NotFoundException('Vartotojas nerastas šiame tenant\'e');
+
+    await this.users.update(
+      { id, tenantId: tenant.id },
+      { mfaSecret: null, mfaPendingActivation: true },
+    );
+  }
+
   // ===== Platform (SUPER_ADMIN) operacijos =====
 
   async listPlatformUsers(): Promise<PlatformUser[]> {

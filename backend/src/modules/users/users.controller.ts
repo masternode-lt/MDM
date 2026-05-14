@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
@@ -50,6 +51,14 @@ export class UsersController {
     return this.usersService.updateTenantUser(slug, id, dto);
   }
 
+  @Put(':id')
+  @Roles('TENANT_ADMIN')
+  @Audit({ action: AuditAction.USER_UPDATED, resourceType: 'user' })
+  @ApiOperation({ summary: 'Atnaujinti tenant vartotoją (PUT alias)' })
+  updatePut(@Param('slug') slug: string, @Param('id') id: string, @Body() dto: UpdateUserDto) {
+    return this.usersService.updateTenantUser(slug, id, dto);
+  }
+
   @Delete(':id')
   @Roles('TENANT_ADMIN')
   @HttpCode(204)
@@ -57,5 +66,15 @@ export class UsersController {
   @ApiOperation({ summary: 'Ištrinti tenant vartotoją' })
   delete(@Param('slug') slug: string, @Param('id') id: string) {
     return this.usersService.deleteTenantUser(slug, id);
+  }
+
+  @Post(':id/disable-mfa')
+  @Roles('TENANT_ADMIN')
+  @HttpCode(204)
+  @Audit({ action: AuditAction.MFA_DISABLED, resourceType: 'user' })
+  @ApiOperation({ summary: 'Atstatyti vartotojo MFA (admin)' })
+  @ApiResponse({ status: 204, description: 'MFA atstatytas' })
+  async disableMfa(@Param('slug') slug: string, @Param('id') id: string) {
+    await this.usersService.disableMfa(slug, id);
   }
 }

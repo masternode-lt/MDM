@@ -10,6 +10,7 @@ import { Device } from './entities/device.entity';
 import { DeviceCommand } from './entities/device-command.entity';
 import { EnrollmentToken } from './entities/enrollment-token.entity';
 import { CreateDeviceDto } from './dto/create-device.dto';
+import { UpdateDeviceDto } from './dto/update-device.dto';
 import { DeviceCommandDto } from './dto/device-command.dto';
 import { CreateEnrollmentTokenDto, BulkEnrollmentTokenDto } from './dto/enrollment-token.dto';
 import { AMAPI_SERVICE, IAmapiService } from '../amapi/amapi.interface';
@@ -58,6 +59,42 @@ export class DevicesService {
         tags: [],
       }),
     );
+  }
+
+  /**
+   * BUG-013: Įrenginio atnaujinimas. Veikia per tenant context'ą, kad
+   * pakeitimai patektų į tenant'o schemos `devices` lentelę.
+   */
+  async update(tenantSlug: string, id: string, dto: UpdateDeviceDto): Promise<Device> {
+    const schema = TenantContextService.schemaFromSlug(tenantSlug);
+    return this.tenantCtx.runWithSchema(schema, async (em) => {
+      const repo = em.getRepository(Device);
+      const device = await repo.findOne({ where: { id, tenantSlug } });
+      if (!device) throw new NotFoundException('Įrenginys nerastas');
+
+      if (dto.model !== undefined) device.model = dto.model;
+      if (dto.manufacturer !== undefined) device.manufacturer = dto.manufacturer;
+      if (dto.notes !== undefined) device.notes = dto.notes;
+      if (dto.tags !== undefined) device.tags = dto.tags;
+      if (dto.policyId !== undefined) device.policyId = dto.policyId;
+      if (dto.enrollmentState !== undefined) device.enrollmentState = dto.enrollmentState;
+      if (dto.complianceState !== undefined) device.complianceState = dto.complianceState;
+
+      return repo.save(device);
+    });
+  }
+
+  /**
+   * BUG-013: Įrenginio pašalinimas. Tenant context'as — DB CASCADE pašalins
+   * device_commands per FK.
+   */
+  async delete(tenantSlug: string, id: string): Promise<void> {
+    const schema = TenantContextService.schemaFromSlug(tenantSlug);
+    await this.tenantCtx.runWithSchema(schema, async (em) => {
+      const repo = em.getRepository(Device);
+      const res = await repo.delete({ id, tenantSlug });
+      if (!res.affected) throw new NotFoundException('Įrenginys nerastas');
+    });
   }
 
   async issueCommand(
