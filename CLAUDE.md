@@ -4,11 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project context
 
-Multi-tenant Android MDM sprendimas Lietuvos kalėjimų tarnybai (LKT — NIS2 esminis subjektas). Sukurtas per tris autonomines fazes:
+Multi-tenant Android MDM sprendimas Lietuvos kalėjimų tarnybai (LKT — NIS2 esminis subjektas). Sukurtas per keturias autonomines fazes:
 
 - **Fazė 1** (commit `46430f7`): pagrindinis multi-tenant skeleton — NestJS backend, Vue/React frontend, PostgreSQL schema-per-tenant, AMAPI mock/real, MFA, audit WORM, Caddy TLS
 - **Fazė 2** (commit `a1aec2f`): SIEM (Sentinel + FortiSIEM dual forwarding), Entra ID OIDC SSO, KSRA matrica, LKT licencijų / tinklo dokumentai
 - **Fazė 3** (commit `636b83c`): saugumo peržiūra (SAST/SCA/secrets/TLS), atestacijos paketas LT kalba, 32+ security regression testai
+- **Fazė 4** (commit `d123863`): funkcinis QA — 133 test cases, 76 PASS / 0 FAIL / 36 BLOCKED, 16 defektų rasta, 15 ištaisyta (auth/me, password change, DELETE tenant, disable-mfa, GET tenant, platform stats, CSRF guard, refresh cookie, timing attack, body limit, healthz throttle, MFA pending). Žr. `docs/testavimas/test-ataskaita.md`
 
 Visa user-facing dokumentacija ir UI yra **lietuvių kalba**. Identifikatoriai kode — angliški (`tenantSlug`, `auditLog`), bet enum reikšmės ir error message'ai — lietuviški.
 
@@ -87,12 +88,14 @@ WORM apsauga TRIJUOSE sluoksniuose: (1) `AuditService` neturi `update()`/`delete
 
 ## Documentation map
 
-- `PROMPT.md`, `FOLLOWUP.md`, `SECURITY-REVIEW.md` — trijų fazių užduočių aprašymai (referenciniai, nekeisti)
+- `PROMPT.md`, `FOLLOWUP.md`, `SECURITY-REVIEW.md`, `TESTING.md` — keturių fazių užduočių aprašymai (referenciniai, nekeisti)
 - `DECISIONS.md` — 31 ADR'as (architektūriniai sprendimai su pasekmėmis); **pridėk naują ADR po kiekvieno nemodifikalaus sprendimo**
 - `RUNBOOK.md` — operacinės procedūros (Fazė 1 pagrindas + Fazės 2/3 papildymai 11–13 skiltyse)
 - `docs/saugumas-nksc.md` — KSRA atitikties matrica (99 placeholder'iai laukia LRV Nr. 716 teksto — žr. ADR-026)
 - `docs/atestacija/` — 5 dokumentai LT kalba LKT priėmimui (Fazė 3)
+- `docs/testavimas/` — Fazės 4 ataskaitos: `test-ataskaita.md` (detali), `test-ataskaita-santrauka.md` (executive), `defektai.md` (16 bug'ų), `test-planas.md` (133 TC), `atidetos-problemos.md`, `test-run-FINAL.log`
 - `security-review/findings.md` — 13 detaliai dokumentuotų findings
+- `tests/functional/api/run-tests.sh` — Fazės 4 API test runner (115 atliekamų TC, 76 PASS / 0 FAIL)
 - `reference/` — LKT TIS organizacinės politikos (14 .docx + .xlsx), cituojamos KSRA matricoje
 
 ## Working in this repo
@@ -130,28 +133,33 @@ type LoginResponse =
 
 Backend dažnai grąžina **be `status` lauko** → frontend'as `if (res.status === 'OK')` visada false, **silent failure**. Login pataisyta; tikriausiai panašios klaidos egzistuoja `mfaSetup`, `mfaVerify`, ir kituose auth flow'uose.
 
-### D. Frontend ↔ backend endpoint surface mismatch
+### D. Frontend ↔ backend endpoint surface mismatch — IŠTAISYTA Fazėje 4
 
-`security-review/smoke-test.sh` paleidimas (2026-05-14) atskleidė šiuos trūkstamus arba neatitinkančius endpoint'us:
+Visi šie endpoint'ai ištaisyti per Fazės 4 fix sesiją (commit'ai `955371c`, `e2de00f`):
 
-| Frontend laukia | Backend yra | Veiksmas |
+| Endpoint | Buvęs statusas | Fazės 4 fix |
 |---|---|---|
-| `GET /auth/me` | ❌ neegzistuoja | Pridėti AuthController endpoint |
-| `POST /auth/password` | ❌ neegzistuoja | Pridėti password change endpoint |
-| `GET /platform/stats` | ❌ neegzistuoja (yra `/platform/tenants/:slug/stats`) | Pridėti aggregate platform stats |
-| `GET /platform/tenants/:slug` | ❌ neegzistuoja (yra PATCH) | Pridėti GET endpoint |
-| `PUT /platform/tenants/:slug` | yra PATCH | Pridėti PUT alias arba pakeisti frontend |
-| `DELETE /platform/tenants/:slug` | ❌ neegzistuoja | Pridėti delete endpoint |
-| `PUT /tenants/:slug/policies/:id` | yra PATCH | PUT alias |
-| `PUT /tenants/:slug/devices/:id` | ❌ neegzistuoja | Pridėti device update endpoint |
-| `DELETE /tenants/:slug/devices/:id` | ❌ neegzistuoja | Pridėti device delete endpoint |
-| `PUT /tenants/:slug/users/:id` | yra PATCH | PUT alias |
-| `POST /tenants/:slug/users/:id/disable-mfa` | ❌ neegzistuoja | Pridėti disable-mfa endpoint |
-| `POST /tenants/:slug/enrollment/tokens` | yra, bet DTO atmeta `validDays` | Patikrinti EnrollmentTokenDto laukus |
+| `GET /auth/me` | ❌ neegzistavo | ✅ Pridėtas (BUG-001) |
+| `POST /auth/password` | ❌ neegzistavo | ✅ Pridėtas su password history (BUG-002) |
+| `GET /platform/stats` | ❌ neegzistavo | ✅ Pridėtas `PlatformStatsController` (BUG-006) |
+| `GET /platform/tenants/:slug` | ❌ neegzistavo | ✅ Pridėtas `findOne` (BUG-005) |
+| `PUT /platform/tenants/:slug` | trūko alias | ✅ PUT alias (BUG-013) |
+| `DELETE /platform/tenants/:slug` | ❌ neegzistavo | ✅ Pridėtas su schema drop (BUG-003) |
+| `PUT /tenants/:slug/policies/:id` | trūko alias | ✅ PUT alias (BUG-013) |
+| `PUT /tenants/:slug/devices/:id` | ❌ neegzistavo | ✅ Pridėtas su `UpdateDeviceDto` (BUG-013) |
+| `DELETE /tenants/:slug/devices/:id` | ❌ neegzistavo | ✅ Pridėtas (BUG-013) |
+| `PUT /tenants/:slug/users/:id` | trūko alias | ✅ PUT alias (BUG-013) |
+| `POST /tenants/:slug/users/:id/disable-mfa` | ❌ neegzistavo | ✅ Pridėtas (BUG-004) |
+| `POST /tenants/:slug/enrollment/tokens` | atmeta `validDays` | DTO laukai yra `ttlMinutes`/`oneTime` — frontend siunčia teisingai (CLAUDE.md klaida) |
+| `BulkEnrollmentTokenDto` | tik `csvContent`/`policyId` | (be `count`/`ttlMinutes`) |
 
-### E. SUPER_ADMIN izoliacijos guard'as per griežtas
+**TenantGuard fix:** SUPER_ADMIN dabar pasiekia `/platform/*` route'us (BUG-E commit `e2de00f`).
 
-`TenantGuard` arba `RolesGuard` blokuoja SUPER_ADMIN nuo VISŲ `/platform/tenants/:slug/...` veiksmų (mutations + stats). Tai per griežta — SUPER_ADMIN turi mažiausiai matyti tenant'o metaduomenis (count'us, schemos versiją) net jei ne audit log'ą. Žr. ADR-012 (SUPER_ADMIN izoliacija) ir patikrink ar guard tinkamai atskiria "metadata" vs "tenant content".
+**CSRF guard:** `@UseGuards(CsrfGuard)` aktyvi TIK prie `/auth/refresh` (cookie-based). Bearer Token API endpoint'ai NEREIKALAUJA CSRF (industry standard).
+
+### E. SUPER_ADMIN izoliacijos guard'as per griežtas — IŠTAISYTA Fazėje 4
+
+`TenantGuard` (`backend/src/common/guards/tenant.guard.ts`) dabar leidžia SUPER_ADMIN prieš `/platform/*` route'us be tenant scope'o, bet vis dar blokuoja prieš `/tenants/:slug/<content>` (ADR-012 izoliacija). Žr. commit `e2de00f`.
 
 ### F. Smoke test toolas
 

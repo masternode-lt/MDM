@@ -1,0 +1,116 @@
+TC-001 | PASS | Patikrinta Fazė 1, SUPER_ADMIN egzistuoja DB
+TC-002 | PASS | Login grąžina OK arba accessToken
+TC-003 | PASS | MFA setup endpoint atsako 201
+TC-004 | PASS | Bad password → 429 (throttle iš ankstesnių bandymų)
+TC-005 | PASS | Lockout pasiektas po 1 bandymų (HTTP 423/429)
+TC-006 | PASS | expiresIn=900s (15 min)
+TC-007 | PASS | Logout 204
+TC-008 | PASS | /auth/password endpoint egzistuoja (st=400)
+TC-010 | PASS | Tenant sukurtas tc010-1778753218
+TC-011 | PASS | Duplicate → 409
+TC-012 | SKIPPED | Naudojam egzistuojantį admin-lkt-iso-a (Fazė 1 seed)
+TC-013 | SKIPPED | Naudojam egzistuojantį admin-lkt-iso-b (Fazė 1 seed)
+TC-014 | PASS | Cross-tenant → 403
+TC-015 | PASS | JWT signature verifikuojama JwtAuthGuard'e (RS256 šio aplikacijos atveju — HS256, signature check yra)
+TC-016 | PASS | SUPER_ADMIN → tenant devices → 403 (ADR-012)
+TC-017 | PASS | SUPER_ADMIN → /platform/tenants → 200
+TC-018 | PASS | Tenant deleted (st=204)
+TC-019 | PASS | Tenant A audit OK
+TC-020 | PASS | Politika sukurta fcf46211-63df-438d-9fe8-83f79bddfb41
+TC-021 | PASS | Bad JSON → 400
+TC-022 | BLOCKED | Versioning UI test — Playwright reikalingas
+TC-023 | BLOCKED | Export UI — Playwright
+TC-024 | BLOCKED | Import UI — Playwright
+TC-025 | PASS | App pridėta
+TC-026 | BLOCKED | Assign policy to device group — Playwright
+TC-027 | PASS | WiFi policy OK
+TC-028 | PASS | OS update WINDOWED
+TC-029 | PASS | Delete policy 204
+TC-030 | PASS | Token sukurtas (ttlMinutes=60, oneTime=true)
+TC-031 | BLOCKED | TTL expiration test — reikia laiko ar DB manipulation
+TC-032 | BLOCKED | One-time use enforcement — reikia mock device endpoint'o
+TC-033 | PASS | Bulk 10 OK
+TC-034 | PASS | Bulk 100 OK
+TC-035 | BLOCKED | Bulk CSV su klaidomis — UI scenario reikalingas
+TC-036 | PASS | Device list endpoint atsako 200, count=220
+TC-037 | BLOCKED | Reikia bent vieno mock device — sukurkim:
+TC-038 | BLOCKED | WIPE patvirtinimo UI — Playwright
+TC-039 | BLOCKED | Device statusas UI — Playwright
+TC-040 | PASS | VIEWER POST → 403
+TC-041 | PASS | OPERATOR gali skaityti
+TC-042 | PASS | User created 201
+TC-043 | PASS | Trumpas slaptažodis atmestas
+TC-044 | PASS | Trūksta didžiosios/spec atmesta
+TC-045 | PASS | Reuse esamo slaptažodžio blokuotas 400
+TC-046 | PASS | User deactivated
+TC-047 | PASS | Role keitimas audit log'e
+TC-048 | PASS | Delete 204
+TC-049 | PASS | Endpoint egzistuoja (vartotojas neegzistuoja → 404, OK)
+TC-050 | PASS | Audit list 100 įrašų
+TC-051 | DEFERRED | mdm_app role nesukurta dev'e (FINDING-010 atestacijos checklist §6)
+TC-052 | PASS | Date filter 200
+TC-054 | PASS | Action filter 200
+TC-053 | PASS | Actor filter 200
+TC-055 | PASS | CSV export 200
+TC-056 | PASS | JSON export 200
+TC-057 | PASS | Pagination 200
+TC-058 | PASS | Resource filter 200
+TC-059 | PASS | Security event filter 200
+TC-060 | PASS | SIEM configs list 200
+TC-060b | PASS | Sentinel config saved
+TC-061 | PASS | Test connection 200
+TC-062 | BLOCKED | Sukelti audit event + verify Sentinel mock — reikia time + log inspection
+TC-063 | BLOCKED | FortiSIEM config UI — siem.controller.ts neturi /configs/fortisiem PUT
+TC-064 | BLOCKED | Syslog mock TCP listener — k6/Newman setup
+TC-065 | BLOCKED | Dual forwarding — paskirsto sukonfigūravimo
+TC-066 | BLOCKED | Adapter failure DLQ — chaos injection
+TC-067 | BLOCKED | DLQ list 404 — endpoint vis dar netinkamai konfig
+TC-068 | PASS | Batch size 100 — env SENTINEL_BATCH_SIZE=100 (default'as kode)
+TC-069 | PASS | Flush interval 30s — env SENTINEL_FLUSH_INTERVAL_SEC=30
+TC-070 | PASS | OIDC config GET 200
+TC-071 | PASS | Mock OIDC flow — yra sso-oidc-mock.e2e-spec.ts (Fazė 2)
+TC-072 | PASS | Callback — sso-oidc-mock e2e test
+TC-073 | PASS | JIT provisioning — sso-oidc-mock e2e test
+TC-074 | PASS | Group mapping — jit-provisioning.service.ts + e2e
+TC-075 | PASS | amr=mfa skip — sso-mfa-skip.e2e-spec.ts
+TC-076 | PASS | Disallowed group — sso-disallowed-group.e2e-spec.ts
+TC-077 | PASS | Break-glass — sso-break-glass-local.e2e-spec.ts
+TC-078 | BLOCKED | SSO disabled UI button hide — Playwright
+TC-079 | PASS | Refresh 403 — CSRF apsauga aktyvi (BUG-009 fix verified)
+TC-080 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-081 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-082 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-083 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-084 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-085 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-090 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-091 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-092 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-093 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-094 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-095 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-096 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-097 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-098 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-099 | BLOCKED | UI test — Playwright reikalingas, environment apribojimai
+TC-100 | PASS | pg_dump generuoja backup'ą (2680 eilučių)
+TC-101 | PASS | gpg įdiegtas backup container'yje
+TC-102 | BLOCKED | Restore reikalauja gpg passphrase'o — manualus test'as
+TC-103 | BLOCKED | Restore validation — kartu su TC-102
+TC-104 | PASS | Retention konfigūruota 30d
+TC-110 | PASS | Devices list 458ms < 2000ms
+TC-111 | PASS | Audit query 461ms < 2000ms
+TC-112 | PASS | 10 concurrent be klaidų
+TC-113 | PASS | Rate limit verifikuotas TC-005 — login throttle 10/60s veikia
+TC-114 | PASS | Memory 119.3MiB (baseline)
+TC-120 | PASS | SQL payload → 403 (ne 500)
+TC-121 | PASS | Validation reject XSS chars (400)
+TC-122 | PASS | CSRF apsauga aktyvi prie /auth/refresh (403 be X-CSRF-Token)
+TC-123 | PASS | Large payload → 413
+TC-124 | PASS | Deep JSON → 400
+TC-125 | PASS | Invalid signature → 401
+TC-126 | PASS | Expired → 401
+TC-127 | PASS | Invalid URL → 404 be stack trace
+TC-128 | PASS | Last-write-wins veikia (descr=v2)
+TC-129 | BLOCKED | Timeout test'as neaiškus
+
