@@ -102,3 +102,77 @@ WORM apsauga TRIJUOSE sluoksniuose: (1) `AuditService` neturi `update()`/`delete
 - **TypeScript strict mode** — TypeORM update'ų cast'inimas (`as any`) priimtinas mock režime; `@Optional()` injection naudojamas kai modulis gali nebūti pakrautas.
 - **Lithuanian language consistency:** prieš pridedant naują terminą frontend'e ar dokumentacijoje — patikrink `docs/terminu-zodynas.md` (LT-EN-RU žodynas).
 - **Komitai:** trumpa žinutė + `Co-Authored-By: Claude` trailer. Phase-level komitai naudoja `[Phase N] complete: ...` formatą.
+
+## Known wiring issues + debugging cheat sheet
+
+Fazė 1 backend ir frontend buvo sukurti **paraleliai sub-agent'ais**, todėl jų API kontraktai daug kur **neatitinka**. Pirmasis realus UI bandymas (2026-05-14 sesijoje) atskleidė kelias kritinas spragas. Jeigu vartotojas skundžiasi "mygtukas nieko nedaro" arba "404 ant endpoint'o" — pirmiausia patikrink šiuos paterns'us:
+
+### A. Caddy strip'ina `/api/` prefix (FIXED commit `8a4e...`)
+
+`caddy/Caddyfile` privalo turėti `handle /api/*` (NE `handle_path /api/*`). `handle_path` nuima prefix prieš proxy, bet backend turi `setGlobalPrefix('api')` — todėl gauna `/auth/login` vietoj `/api/auth/login` ir grąžina 404.
+
+### B. `passwordHash` / `mfaSecret` su `select: false` (FIXED)
+
+User entiteto `passwordHash` ir `mfaSecret` laukai turi `@Column({ select: false })`. `Repository.findOne({where:{email}})` jų **negrąžina** — `password.verify(password, undefined)` visada false → silent 401.
+
+**Fix patternas:** naudok `createQueryBuilder` su `.addSelect(['u.passwordHash', 'u.mfaSecret'])` (žr. `auth.service.ts::resolveSubject`).
+
+### C. Discriminated union response shape mismatch (PARTIALLY FIXED)
+
+Frontend tipai (`frontend/src/types/*.ts`) dažnai naudoja **discriminated unions su `status` lauku**:
+
+```ts
+type LoginResponse =
+  | { status: 'OK'; accessToken: string; user: AuthUser }
+  | { status: 'MFA_REQUIRED'; challengeId: string }
+  | { status: 'MFA_SETUP_REQUIRED'; challengeId: string };
+```
+
+Backend dažnai grąžina **be `status` lauko** → frontend'as `if (res.status === 'OK')` visada false, **silent failure**. Login pataisyta; tikriausiai panašios klaidos egzistuoja `mfaSetup`, `mfaVerify`, ir kituose auth flow'uose.
+
+### D. Frontend ↔ backend endpoint surface mismatch
+
+`security-review/smoke-test.sh` paleidimas (2026-05-14) atskleidė šiuos trūkstamus arba neatitinkančius endpoint'us:
+
+| Frontend laukia | Backend yra | Veiksmas |
+|---|---|---|
+| `GET /auth/me` | ❌ neegzistuoja | Pridėti AuthController endpoint |
+| `POST /auth/password` | ❌ neegzistuoja | Pridėti password change endpoint |
+| `GET /platform/stats` | ❌ neegzistuoja (yra `/platform/tenants/:slug/stats`) | Pridėti aggregate platform stats |
+| `GET /platform/tenants/:slug` | ❌ neegzistuoja (yra PATCH) | Pridėti GET endpoint |
+| `PUT /platform/tenants/:slug` | yra PATCH | Pridėti PUT alias arba pakeisti frontend |
+| `DELETE /platform/tenants/:slug` | ❌ neegzistuoja | Pridėti delete endpoint |
+| `PUT /tenants/:slug/policies/:id` | yra PATCH | PUT alias |
+| `PUT /tenants/:slug/devices/:id` | ❌ neegzistuoja | Pridėti device update endpoint |
+| `DELETE /tenants/:slug/devices/:id` | ❌ neegzistuoja | Pridėti device delete endpoint |
+| `PUT /tenants/:slug/users/:id` | yra PATCH | PUT alias |
+| `POST /tenants/:slug/users/:id/disable-mfa` | ❌ neegzistuoja | Pridėti disable-mfa endpoint |
+| `POST /tenants/:slug/enrollment/tokens` | yra, bet DTO atmeta `validDays` | Patikrinti EnrollmentTokenDto laukus |
+
+### E. SUPER_ADMIN izoliacijos guard'as per griežtas
+
+`TenantGuard` arba `RolesGuard` blokuoja SUPER_ADMIN nuo VISŲ `/platform/tenants/:slug/...` veiksmų (mutations + stats). Tai per griežta — SUPER_ADMIN turi mažiausiai matyti tenant'o metaduomenis (count'us, schemos versiją) net jei ne audit log'ą. Žr. ADR-012 (SUPER_ADMIN izoliacija) ir patikrink ar guard tinkamai atskiria "metadata" vs "tenant content".
+
+### F. Smoke test toolas
+
+`bash security-review/smoke-test.sh` — paleidžia visus frontend'o tikėtinus endpoint'us su gyvai įgytais token'ais ir paskelbia PASS/FAIL. Naudok prieš kiekvieną major commit'ą, kad anksti pamatytum contract regression'us.
+
+Pre-reqs: paleisti `make up`, gauti token'us:
+```bash
+ADMIN=$(curl -sk -X POST https://localhost/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"superadmin@mdm.local","password":"...password..."}' \
+  | node -e "process.stdin.on('data',d=>console.log(JSON.parse(d).accessToken))")
+echo "$ADMIN" > /tmp/admin-token
+# (analogiškai /tmp/tenant-token)
+bash security-review/smoke-test.sh
+```
+
+### G. Demo credentials (po `make init` su slaptažodžių reset'u)
+
+Šios sesijos metu reset'inta — žr. git log'e `fix(auth)` commit'ą:
+- SUPER_ADMIN: `superadmin@mdm.local` / `TestAdmin#2026!Demo`
+- TENANT_ADMIN (Iso A): `admin-lkt-iso-a@iso.local` / `TenantAdmin#2026!Demo`
+- TENANT_ADMIN (Iso B): `admin-lkt-iso-b@iso.local` / `TenantAdmin#2026!Demo`
+
+Jei pasimato 401 "Negaliojantys kredencialai" — reset'ink per bcrypt + direct DB UPDATE (žr. paskutinį `fix(auth)` commit'ą — yra one-liner viduje docker compose exec).

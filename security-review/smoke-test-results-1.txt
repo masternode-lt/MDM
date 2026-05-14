@@ -1,0 +1,31 @@
+===== SUPER_ADMIN smoke test =====
+
+===== TENANT_ADMIN smoke test =====
+Created policy: no-id
+
+===== Results =====
+FAIL  AUTH-1: /auth/me (GET /auth/me) → got 404, want 200 | {"statusCode":404,"error":"Not Found","message":"Cannot GET /api/auth/me","path":"/api/auth/me","timestamp":"2026-05-14T08:20:10.337Z"}
+FAIL  PLATFORM-1: /platform/stats (GET /platform/stats) → got 404, want 200 | {"statusCode":404,"error":"Not Found","message":"Cannot GET /api/platform/stats","path":"/api/platform/stats","timestamp":"2026-05-14T08:20:11.189Z"}
+PASS  PLATFORM-2: /platform/tenants list (GET /platform/tenants) → 200
+FAIL  PLATFORM-3: GET one tenant (GET /platform/tenants/lkt-iso-a) → got 404, want 200 | {"statusCode":404,"error":"Not Found","message":"Cannot GET /api/platform/tenants/lkt-iso-a","path":"/api/platform/tenants/lkt-iso-a","timestamp":"2026-05-14T08:20:12.380Z"}
+FAIL  PLATFORM-4: tenant stats (GET /platform/tenants/lkt-iso-a/stats) → got 403, want 200 | {"statusCode":403,"error":"Forbidden","message":"SUPER_ADMIN negali pasiekti tenant turinio. Naudokite /platform/* endpoint'us.","path":"/api/platform/tenants/lkt-iso-a/stats","timestamp":"2026-05-14T
+PASS  PLATFORM-5: list platform users (GET /platform/users) → 200
+PASS  SSO-1: config (GET /auth/oidc/config) → 200
+PASS  SSO-2: mappings list (GET /auth/oidc/group-mappings) → 200
+FAIL  PLATFORM-MUT-1: PATCH tenant (PATCH /platform/tenants/lkt-iso-a) → got 403, want 200 | {"statusCode":403,"error":"Forbidden","message":"SUPER_ADMIN negali pasiekti tenant turinio. Naudokite /platform/* endpoint'us.","path":"/api/platform/tenants/lkt-iso-a","timestamp":"2026-05-14T08:20:
+FAIL  PLATFORM-MUT-2: PUT tenant (frontend uses) (PUT /platform/tenants/lkt-iso-a) → got 404, want 200 | {"statusCode":404,"error":"Not Found","message":"Cannot PUT /api/platform/tenants/lkt-iso-a","path":"/api/platform/tenants/lkt-iso-a","timestamp":"2026-05-14T08:20:15.957Z"}
+PASS  PLATFORM-MUT-3: DELETE tenant (DELETE /platform/tenants/non-existing-xyz) → 404
+FAIL  T-AUTH: /auth/me (GET /auth/me) → got 404, want 200 | {"statusCode":404,"error":"Not Found","message":"Cannot GET /api/auth/me","path":"/api/auth/me","timestamp":"2026-05-14T08:20:17.127Z"}
+PASS  T-DEV-1: list devices (GET /tenants/lkt-iso-a/devices) → 200
+PASS  T-POL-1: list policies (GET /tenants/lkt-iso-a/policies) → 200
+PASS  T-APP-1: list apps (GET /tenants/lkt-iso-a/apps) → 200
+PASS  T-USR-1: list users (GET /tenants/lkt-iso-a/users) → 200
+PASS  T-AUD-1: audit list (GET /tenants/lkt-iso-a/audit) → 200
+PASS  T-SIEM-1: siem configs (GET /tenants/lkt-iso-a/siem/configs) → 200
+PASS  T-ISO-1: cross-tenant block (GET /tenants/lkt-iso-b/devices) → 403
+SKIP  Policy CRUD — sukurti politiką nepavyko
+FAIL  T-ENR-1: create token (POST /tenants/lkt-iso-a/enrollment/tokens) → got 400, want 201 | {"statusCode":400,"error":"Bad Request","message":["property validDays should not exist"],"path":"/api/tenants/lkt-iso-a/enrollment/tokens","timestamp":"2026-05-14T08:20:21.783Z"}
+
+
+PASS: 12
+FAIL: 8
