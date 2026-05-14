@@ -16,6 +16,7 @@ import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { MfaSetupDto } from './dto/mfa-setup.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { User } from '../users/entities/user.entity';
 import { PlatformUser } from '../users/entities/platform-user.entity';
@@ -209,7 +210,7 @@ export class AuthService {
     return { otpauthUrl, qrDataUrl };
   }
 
-  async refresh(dto: RefreshDto, ctx: RequestContext) {
+  async refresh(dto: { refreshToken: string }, ctx: RequestContext) {
     const tokenHash = this.encryption.hash(dto.refreshToken);
     const stored = await this.refreshTokens.findOne({
       where: { tokenHash, revokedAt: IsNull() },
@@ -240,6 +241,168 @@ export class AuthService {
 
     await this.audit.log({
       action: AuditAction.LOGOUT,
+      resourceType: 'auth',
+      resourceId: user.sub,
+      actorUserId: user.sub,
+      actorEmail: user.email,
+      tenantSlug: user.tenantSlug,
+      ip: ctx.ip,
+      userAgent: ctx.userAgent,
+      success: true,
+    });
+  }
+
+  /**
+   * Grąžina aktualų prisijungusio vartotojo profilį (be jautrių laukų).
+   * Naudojamas frontend'o `/api/auth/me` endpoint'e — leidžia atstatyti
+   * state'ą po page refresh'o naudojant tik access tokeną.
+   */
+  async getCurrentUser(user: AuthenticatedUser) {
+    if (user.role === 'SUPER_ADMIN') {
+      const platform = await this.platformUsers.findOne({ where: { id: user.sub } });
+      if (!platform) {
+        throw new UnauthorizedException('Vartotojas nerastas');
+      }
+      return {
+        id: platform.id,
+        email: platform.email,
+        fullName: platform.fullName,
+        role: 'SUPER_ADMIN' as const,
+        tenantSlug: null,
+        mfaEnabled: Boolean(platform.mfaSecret),
+        mfaRequired: false,
+        tenants: [],
+        activeTenantSlug: undefined,
+        lastLoginAt: platform.lastLoginAt,
+      };
+    }
+
+    const tenantUser = await this.users.findOne({
+      where: { id: user.sub },
+      relations: ['tenant'],
+    });
+    if (!tenantUser) {
+      throw new UnauthorizedException('Vartotojas nerastas');
+    }
+    const tenantSlug = tenantUser.tenant?.slug ?? user.tenantSlug ?? null;
+    const tenants = tenantUser.tenant
+      ? [{ slug: tenantUser.tenant.slug, name: tenantUser.tenant.name }]
+      : [];
+    return {
+      id: tenantUser.id,
+      email: tenantUser.email,
+      fullName: tenantUser.fullName,
+      role: tenantUser.role,
+      tenantSlug,
+      mfaEnabled: Boolean(tenantUser.mfaSecret),
+      mfaRequired: false,
+      tenants,
+      activeTenantSlug: tenantSlug ?? undefined,
+      lastLoginAt: tenantUser.lastLoginAt,
+    };
+  }
+
+  /**
+   * Slaptažodžio keitimas (savo). Verifikuoja seną slaptažodį, tikrina
+   * istoriją (paskutiniai 5), audit log'as, visi refresh tokenai revoke'inami
+   * (force re-login).
+   */
+  async changePassword(
+    user: AuthenticatedUser,
+    dto: ChangePasswordDto,
+    ctx: { ip: string; userAgent: string | null },
+  ) {
+    if (dto.currentPassword === dto.newPassword) {
+      throw new HttpException('Naujas slaptažodis turi skirtis nuo dabartinio', HttpStatus.BAD_REQUEST);
+    }
+
+    // Politikos validacija (papildomas sluoksnis prie regex'o DTO'e)
+    this.passwords.validatePolicy(dto.newPassword, { email: user.email });
+
+    // Gauname user'į su passwordHash + passwordHistory (select:false laukai)
+    const isPlatform = user.role === 'SUPER_ADMIN';
+    let passwordHash: string;
+    let passwordHistory: string[];
+
+    if (isPlatform) {
+      const row = await this.platformUsers
+        .createQueryBuilder('u')
+        .addSelect(['u.passwordHash', 'u.passwordHistory'])
+        .where('u.id = :id', { id: user.sub })
+        .getOne();
+      if (!row) throw new UnauthorizedException('Vartotojas nerastas');
+      passwordHash = row.passwordHash;
+      passwordHistory = row.passwordHistory ?? [];
+    } else {
+      const row = await this.users
+        .createQueryBuilder('u')
+        .addSelect(['u.passwordHash', 'u.passwordHistory'])
+        .where('u.id = :id', { id: user.sub })
+        .getOne();
+      if (!row) throw new UnauthorizedException('Vartotojas nerastas');
+      passwordHash = row.passwordHash;
+      passwordHistory = row.passwordHistory ?? [];
+    }
+
+    const currentOk = await this.passwords.verify(dto.currentPassword, passwordHash);
+    if (!currentOk) {
+      await this.audit.log({
+        action: AuditAction.PASSWORD_CHANGED,
+        resourceType: 'auth',
+        resourceId: user.sub,
+        actorUserId: user.sub,
+        actorEmail: user.email,
+        tenantSlug: user.tenantSlug,
+        ip: ctx.ip,
+        userAgent: ctx.userAgent,
+        success: false,
+        errorMessage: 'bad_current_password',
+      });
+      throw new UnauthorizedException('Negaliojantis dabartinis slaptažodis');
+    }
+
+    // Istorijos patikra — paskutiniai iki 5
+    const recentHistory = (passwordHistory ?? []).slice(-5);
+    const reused = await this.passwords.isInHistory(dto.newPassword, recentHistory);
+    if (reused) {
+      throw new HttpException(
+        'Slaptažodis jau buvo naudotas paskutinėse 5 versijose',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const newHash = await this.passwords.hash(dto.newPassword);
+    const nextHistory = [...recentHistory, passwordHash].slice(-5);
+    const now = new Date();
+
+    if (isPlatform) {
+      await this.platformUsers.update(
+        { id: user.sub },
+        {
+          passwordHash: newHash,
+          passwordHistory: nextHistory,
+          passwordChangedAt: now,
+        } as any,
+      );
+    } else {
+      await this.users.update(
+        { id: user.sub },
+        {
+          passwordHash: newHash,
+          passwordHistory: nextHistory,
+          passwordChangedAt: now,
+        } as any,
+      );
+    }
+
+    // Revoke visus aktyvius refresh tokenus (force re-login)
+    await this.refreshTokens.update(
+      { userId: user.sub, revokedAt: IsNull() },
+      { revokedAt: new Date() },
+    );
+
+    await this.audit.log({
+      action: AuditAction.PASSWORD_CHANGED,
       resourceType: 'auth',
       resourceId: user.sub,
       actorUserId: user.sub,
