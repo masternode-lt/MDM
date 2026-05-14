@@ -37,8 +37,11 @@
 # local profilio TLS konfigūracija minimali.)
 
 (common_routing) {
-	# API ir Swagger
-	handle_path /api/* {
+	# API ir Swagger — `handle` (NE `handle_path`) kad išlaikytume /api/
+	# prefiksą, nes backend turi `setGlobalPrefix('api')`. `handle_path`
+	# nuima prefix prieš proxy, todėl backend gauna /auth/login vietoj
+	# /api/auth/login ir grąžina 404.
+	handle /api/* {
 		reverse_proxy backend:3000
 	}
 	handle /healthz {

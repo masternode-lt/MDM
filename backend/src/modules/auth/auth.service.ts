@@ -329,13 +329,22 @@ export class AuthService {
   }
 
   private async resolveSubject(email: string): Promise<AuthSubject | null> {
-    const platform = await this.platformUsers.findOne({ where: { email } });
+    // `passwordHash` ir `mfaSecret` entitete pažymėti `select: false` (saugumas),
+    // todėl login flow'e privalo būti eksplicit `addSelect` — kitaip
+    // `passwords.verify()` lygina su `undefined` ir grąžina false.
+    const platform = await this.platformUsers
+      .createQueryBuilder('u')
+      .addSelect(['u.passwordHash', 'u.mfaSecret'])
+      .where('u.email = :email', { email })
+      .getOne();
     if (platform) return { kind: 'platform', user: platform };
 
-    const tenantUser = await this.users.findOne({
-      where: { email },
-      relations: ['tenant'],
-    });
+    const tenantUser = await this.users
+      .createQueryBuilder('u')
+      .leftJoinAndSelect('u.tenant', 'tenant')
+      .addSelect(['u.passwordHash', 'u.mfaSecret'])
+      .where('u.email = :email', { email })
+      .getOne();
     if (tenantUser) {
       return { kind: 'tenant', user: tenantUser, tenantSlug: tenantUser.tenant?.slug ?? '' };
     }
