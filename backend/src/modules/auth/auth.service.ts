@@ -126,8 +126,10 @@ export class AuthService {
     // Sėkmingas — atstatom failed counter'į
     await this.resetFailedCounter(subject);
 
-    const mfaEnabled = Boolean(subject.user.mfaSecret);
-    if (mfaEnabled) {
+    // BUG-016: MFA reikalavimas TIK jei secret įdiegtas IR aktyvuotas
+    // (mfaPendingActivation=true reiškia setup pradėtas, bet TOTP dar netvirtintas).
+    const mfaConfigured = Boolean(subject.user.mfaSecret) && !subject.user.mfaPendingActivation;
+    if (mfaConfigured) {
       // Grąžinam laikiną challenge tokeną (5 min). Frontend tipas:
       // `{ status: 'MFA_REQUIRED', challengeId }` (žr. frontend/src/types/auth.ts).
       const challenge = await this.jwt.signAsync(
