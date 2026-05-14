@@ -239,6 +239,45 @@ UI nepasikeitė (du atskiri input'ai išliko UX'iškai geresni). Backend DTO nep
 
 ---
 
+## BUG-017: UI puslapiai crash'ina su 'toLowerCase' on undefined (rasta po Fazės 4 baigimo)
+
+- **Severity:** CRITICAL | **Priority:** P1
+- **Test Case:** ne TC-NNN — vartotojo manualus UI testas (klikinis)
+- **Component:** Frontend + Backend
+- **Root cause category:** INTEGRATION
+- **Status:** FIXED — commit `10da1a5`
+
+**Problema:** Vartotojas po Fazės 4 baigimo (sesijos pabaigos) atidaręs `https://localhost/platform/tenants` UI'aje gavo runtime crash'ą `TypeError: Cannot read properties of undefined (reading 'toLowerCase')` `TenantList.tsx:92`. Ta pati problema egzistavo:
+
+- `DeviceList.tsx:145` (`d.status.toLowerCase()`)
+- `DeviceDetail.tsx:49` (`device.status.toLowerCase()`)
+- `PolicyList.tsx:98` (`p.type` undefined)
+- `AuditTable` (pagination shape mismatch)
+
+**Root cause:** API testai TC-001..TC-129 metu netikrinau response struktūros prieš frontend tipus. Backend grąžina entiteto laukus (`isActive`, `enrollmentState`, `complianceState`, `fullName`, `displayName`, `kioskMode`, snake_case audit), frontend tipai laukia UI-friendly schema (`status`, `compliance`, `firstName/lastName`, `name`, `type`, camelCase).
+
+**Šis defektas pažeidžia Fazės 4 ataskaitos validumą:**
+- TC-080..099 (UI/lokalizacija) buvo BLOCKED — bet vienas Playwright run'as būtų aptikęs šį crash'ą per <1 min.
+- Test-ataskaita-santrauka.md teigia "100% pass rate iš atliktų" — tai TIESA siaurai (API testai), bet **klaidina** apie realią vartotojo patirtį.
+
+**Fix strategy:**
+
+1. **Backend** `tenants.service.list()` — pridėta enriched response su `status: 'ACTIVE'|'INACTIVE'` + `userCount` + `deviceCount` per tenant.
+2. **Frontend** kiekvienam `api/*.ts` pridėtas `fromApi()` safety-net mapper'is:
+   - `api/tenants.ts`: `isActive→status`, count'ai default 0
+   - `api/devices.ts`: `enrollmentState→status` (mapping table), `complianceState→compliance`
+   - `api/policies.ts`: `kioskMode→type`, `displayName→name`, default placeholders for `restrictions/security/network`
+   - `api/audit.ts`: snake_case→camelCase, array→`{data,total,page,pageSize}`
+   - `api/users.ts` (jau buvo Fazėje 4): `fullName↔firstName+lastName`
+
+**Pamoka ateinantiems QA sesijoms:**
+
+- **API testai NĖRA UI testai.** Schema patikra prieš UI tipus reikalinga TC numerioje 080-099, kuris dabar atidėtas Playwright sesijai.
+- **Smoke test'ai turi įtraukti manualų browser'į.** "API grąžina 200" nereiškia "UI render'inasi".
+- **CLAUDE.md** "Žinomi (ištaisyti) patternai" skirsnis dabar turi pridėti šio class'o paterną: "Backend grąžina entity laukus, frontend tikisi UI tipų — ALWAYS verifikuok per UI puslapio open'inimą per browser".
+
+---
+
 ## Likę nenutaisyti / atidėti
 
 ### TC-051 — WORM REVOKE bypass per SUPERUSER
