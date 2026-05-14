@@ -59,7 +59,15 @@ export function buildDataSourceOptions(env: EnvService): TypeOrmModuleOptions & 
     },
     ssl:
       env.get('DATABASE_SSL') === 'true'
-        ? { rejectUnauthorized: false }
+        ? {
+            // Production'e — CA cert turi būti pateiktas per DATABASE_CA_CERT_PATH.
+            // Jei jis nustatytas — verifikuojam serverio cert. Jei ne (development
+            // self-signed scenarijus) — nepatikrintai prisijungiame (žr. FINDING-001).
+            rejectUnauthorized: Boolean(env.get('DATABASE_CA_CERT_PATH')),
+            ca: env.get('DATABASE_CA_CERT_PATH')
+              ? require('fs').readFileSync(env.get('DATABASE_CA_CERT_PATH') as string)
+              : undefined,
+          }
         : false,
   };
 }

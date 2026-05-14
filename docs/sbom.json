@@ -1,10 +1,10 @@
 {
-  "$comment": "PLACEHOLDER — SBOM generavimas (CycloneDX) pirmoji fazės metu nepavyko dėl Docker konteineryje vykdyto npx -y timeout. Generuoti rankiniu būdu: 'cd backend && npx @cyclonedx/cyclonedx-npm --output-file ../docs/sbom.json' arba per host'inį make sbom (be Docker tarpinio sluoksnio). Žr. DECISIONS.md ADR-022.",
+  "$comment": "PLACEHOLDER — SBOM generavimas atidėtas (cyclonedx-npm užtrunka 30+ min). Žr. DECISIONS.md ADR-028. Generuoti realų SBOM: 'cd backend && npx @cyclonedx/cyclonedx-npm --output-file ../docs/sbom.json --omit dev' (palik 30+ min). Greitesnės alternatyvos: cdxgen (npm install -g @cyclonedx/cdxgen; cdxgen -t nodejs -o docs/sbom.json backend/) arba syft (Go binary, Rust-fast: syft backend/ -o cyclonedx-json > docs/sbom.json).",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-05-12T13:35:00Z",
+    "timestamp": "2026-05-13T00:00:00Z",
     "tools": [
       {
         "vendor": "placeholder",

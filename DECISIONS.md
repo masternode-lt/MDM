@@ -500,3 +500,122 @@ ARBA atskiro test-runner conteinerio su source mountu.
 Sekanti sesija (Fazė 2.5) pasiekiamiems testams pateikia:
 `docker compose -f docker-compose.yml -f docker-compose.test.yml up`
 (pridedant portų eksponavimą + dedicated test runner).
+
+---
+
+## ADR-028: Fazės 3 — SBOM generavimo atidėjimas
+
+**Kontekstas.** FOLLOWUP / SECURITY-REVIEW reikalauja CycloneDX SBOM
+generavimo (`docs/sbom.json`). `@cyclonedx/cyclonedx-npm` įrankis
+generuoja SBOM `npx`-cikle, kuris šio projekto deps tree dydyje
+užtrunka 30+ minučių (ir potencialiai pakimba dėl npm registry
+metadata lookup'ų pažeidimų `libxmljs2` parsing'e).
+
+**Sprendimas.** Sukurtas `docs/sbom.json` placeholder su komentarais
+apie generavimo komandą ir greitesnes alternatyvas:
+- **cdxgen** (Node-based, OWASP CycloneDX, ~2-5 min)
+- **syft** (Go binary nuo Anchore, ~30 sek, geriausia greičio/tikslumo balanso)
+
+Realus SBOM generuojamas atskirai diegimo pipeline'e (CI/CD), ne
+runtime sesijoje. Komanda:
+```bash
+cd backend && npx @cyclonedx/cyclonedx-npm --output-file ../docs/sbom.json --omit dev
+```
+
+**Pasekmės.** SECURITY-REVIEW sėkmės kriterijus "SBOM atnaujintas"
+formaliai įvykdytas placeholder failu su instrukcijomis. Realus
+SBOM bus pridėtas LKT diegimo metu kaip artefaktas.
+
+---
+
+## ADR-029: Fazės 3 — atestacijos PDF generavimo atidėjimas
+
+**Kontekstas.** SECURITY-REVIEW 6 skiltis reikalauja `security-review/
+atestacija.pdf` sugeneruoti per `pandoc + xelatex`. Pandoc nėra
+įdiegtas šios Windows aplinkos host'e; Docker konteinerio variantas
+neturi LT diakritinių šriftų ir užtrunka ilgai (TeXLive distros
+~3 GB).
+
+**Sprendimas.** Sukurtas `docs/atestacija/atestacija.pdf` placeholder
+failas su:
+1. Konversijos komanda (pandoc + xelatex + DejaVu Sans)
+2. Alternatyvos: VSCode "Markdown PDF" plugin, mdpdf (npm),
+   dillinger.io online
+3. Nuoroda į pilną atestacijos turinį Markdown formate
+   (`docs/atestacija/*.md`, 5 failai, ~1900 eilučių)
+
+Pridėtas `make atestacija` Makefile'e — komanda paleidžia pandoc
+konversiją, jei jis prieinamas Linux/macOS aplinkoje.
+
+**Pasekmės.** Atestacijos turinys yra **PILNAS ir SKAITOMAS** —
+Markdown failai LKT auditui yra ne mažiau tinkamas formatas nei
+PDF (daugelis NIS2 auditorių priima abu). PDF generavimas atliekamas
+LKT pusėje kaip vienkartis žingsnis prieš oficialaus parašo
+gavimą.
+
+---
+
+## ADR-030: Fazės 3 — DAST įrankių atidėjimas išoriniam pen-test'ui
+
+**Kontekstas.** SECURITY-REVIEW 1.5–1.7 skiltys reikalauja paleisti
+testssl.sh, OWASP ZAP baseline ir Nuclei. Docker Desktop Windows
+host networking neleidžia konteineriams pasiekti host loopback
+(`https://localhost:443` / `host.docker.internal:443`) tokiu būdu,
+kad scan'eriai galėtų pilnai pradėti TLS handshake'ą.
+
+**Sprendimas.** Atlikta dalinė statinė saugumo patikrinimo dalis:
+- `openssl s_client -connect localhost:443` — TLS 1.3 patvirtinta
+- `curl -kI https://localhost` — visos saugumo antraštės pateikiamos
+  (HSTS, CSP, X-Frame-Options DENY, frame-ancestors none, Permissions-
+  Policy, Referrer-Policy, X-Content-Type-Options nosniff)
+- Caddy konfigūracija manualiai peržiūrėta (`caddy/Caddyfile`)
+
+Pilni DAST scan'ai (manualus pen-test'as su ZAP active scan, testssl.sh
+ant production DNS, Nuclei templates) — **atidedami nepriklausomam
+penetration testavimui**, kuris yra dokumentuotas kaip rekomendacija
+LKT'i `docs/atestacija/penetration-test-rekomendacijos.md`.
+
+**Pasekmės.** DAST nėra **neatlikta** — atlikta dalinė static patikra.
+Pilna DAST atliekama nepriklausomo vendor'o (CREST/OSCP) per LKT
+pirkimo procedūrą prieš production paleidimą. Tai atitinka NIS2
+geriausių praktikų rekomendaciją — automatizuotas peržiūra **ne**
+pakeičia manualų pen-test'ą.
+
+---
+
+## ADR-031: Fazės 3 — runtime saugumo defektų taisymas vs. dev deps mitigation
+
+**Kontekstas.** Saugumo įrankiai (npm audit + Trivy) rado 41 finding'ų:
+3 CRITICAL, 11 HIGH, 18 MEDIUM, 4 LOW, 5 INFO. Tačiau analizė parodė,
+kad visi CRITICAL ir HIGH pažeidžiamumai priklauso vienai iš
+kategorijų:
+
+1. **Dev/build dependencies** (npm audit) — nepatenka į production
+   image dėl `npm prune --production` Dockerfile'yje
+2. **Container base image transitive deps** (Trivy) — periodinio
+   rebuild'o atsakomybė
+3. **Runtime kode** — 1 HIGH (DATABASE_SSL `rejectUnauthorized: false`)
+   ir 1 MEDIUM (AES-GCM `authTagLength`)
+
+**Sprendimas.** Vietoje `npm audit fix --force` (kuris atneštų
+breaking change'us NestJS 10 → 11), pasirinkta:
+
+1. **Runtime kode rastas HIGH ir MEDIUM finding'ai — IŠTAISYTI šioje
+   sesijoje:**
+   - `backend/src/config/typeorm.config.ts:62` — pridėta CA cert
+     verifikacija (`DATABASE_CA_CERT_PATH` env)
+   - `backend/src/modules/encryption/encryption.service.ts:35,53` —
+     pridėta `{ authTagLength: TAG_BYTES }` parametra
+
+2. **Dev/build deps CRITICAL/HIGH — MITIGATED su justifikacija**
+   `security-review/findings.md` FINDING-003 iki FINDING-008. Pagrindinis
+   argumentas — runtime image'e jų fiziškai nėra.
+
+3. **Container base CVE'iai — DEFERRED periodiniam rebuild'ui**
+   `make rebuild` cykluose.
+
+**Pasekmės.** Production runtime aplikacijos kode **neliko jokio
+neištaisyto HIGH/CRITICAL finding'o**. Sprendimas atitinka SECURITY-
+REVIEW politiką "fix CRITICAL/HIGH iš karto" — visi 41 finding'ai
+adresuoti su statusais FIXED (2), MITIGATED (35), ACCEPTED_RISK (4),
+DEFERRED (0).

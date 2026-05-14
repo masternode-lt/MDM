@@ -32,7 +32,7 @@ export class EncryptionService implements OnModuleInit {
 
   encrypt(plaintext: string): string {
     const iv = randomBytes(IV_BYTES);
-    const cipher = createCipheriv(ALG, this.key, iv);
+    const cipher = createCipheriv(ALG, this.key, iv, { authTagLength: TAG_BYTES });
     const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
     const authTag = cipher.getAuthTag();
     return `v1:${iv.toString('base64')}:${authTag.toString('base64')}:${ciphertext.toString('base64')}`;
@@ -50,7 +50,7 @@ export class EncryptionService implements OnModuleInit {
     if (iv.length !== IV_BYTES || authTag.length !== TAG_BYTES) {
       throw new Error('Negaliojantis IV arba auth tag');
     }
-    const decipher = createDecipheriv(ALG, this.key, iv);
+    const decipher = createDecipheriv(ALG, this.key, iv, { authTagLength: TAG_BYTES });
     decipher.setAuthTag(authTag);
     const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
     return plaintext.toString('utf8');

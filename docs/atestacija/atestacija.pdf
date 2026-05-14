@@ -1,0 +1,31 @@
+PDF generavimas atidėtas — pandoc/xelatex nepasiekiamas Windows host'inėje aplinkoje per Fazę 3.
+
+Atestacijos turinys pilnas Markdown formatu šiuose failuose:
+- docs/atestacija/saugumo-atestacijos-aktas.md
+- docs/atestacija/test-irodymu-katalogas.md
+- docs/atestacija/penetration-test-rekomendacijos.md
+- docs/atestacija/incident-readiness-cek.md
+- docs/atestacija/diegimo-saugumo-checklist.md
+
+Konvertuoti į PDF rankiniu būdu (Linux/macOS aplinkoje su pandoc + xelatex):
+
+pandoc docs/atestacija/saugumo-atestacijos-aktas.md \
+       docs/atestacija/test-irodymu-katalogas.md \
+       docs/atestacija/penetration-test-rekomendacijos.md \
+       docs/atestacija/incident-readiness-cek.md \
+       docs/atestacija/diegimo-saugumo-checklist.md \
+  -o security-review/atestacija.pdf \
+  --pdf-engine=xelatex \
+  -V mainfont="DejaVu Sans" \
+  -V geometry:margin=2cm \
+  --toc \
+  --metadata title="MDM Sprendimo Saugumo Atestacijos Aktas" \
+  --metadata author="UAB MASTERNODE" \
+  --metadata date="2026-05-14"
+
+Alternatyvi konversija:
+- VSCode su "Markdown PDF" plugin
+- mdpdf (npm): npx mdpdf docs/atestacija/*.md
+- Online: dillinger.io export to PDF
+
+ADR-029 (DECISIONS.md) paaiškina sprendimą atidėti PDF generavimą.

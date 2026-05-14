@@ -105,8 +105,55 @@ audit-export: ## Eksportuoti tenant audit log į CSV+JSON (TENANT=slug)
 	@if [ -z "$(TENANT)" ]; then echo "Naudojimas: make audit-export TENANT=lkt-test"; exit 1; fi
 	$(BACKEND) node dist/scripts/audit-export.js $(TENANT)
 
-security-review: ## Saugumo įrankių paleidimas (žr. SECURITY-REVIEW.md)
-	@bash scripts/security-review.sh
+security-review: ## Pilnas saugumo įrankių paleidimas (Fazė 3)
+	@mkdir -p security-review docs/atestacija
+	@echo "==> [1/6] npm audit (backend + frontend)"
+	cd backend && npm audit --json > ../security-review/npm-audit-backend.json 2>&1 || true
+	cd frontend && npm audit --json > ../security-review/npm-audit-frontend.json 2>&1 || true
+	@echo "==> [2/6] Trivy ant docker image'ų"
+	MSYS_NO_PATHCONV=1 docker run --rm -v //var/run/docker.sock:/var/run/docker.sock \
+	  aquasec/trivy:latest image --severity HIGH,CRITICAL --no-progress --quiet \
+	  --format json --scanners vuln mdm-backend:latest > security-review/trivy-backend.json 2>/dev/null || true
+	MSYS_NO_PATHCONV=1 docker run --rm -v //var/run/docker.sock:/var/run/docker.sock \
+	  aquasec/trivy:latest image --severity HIGH,CRITICAL --no-progress --quiet \
+	  --format json --scanners vuln mdm-frontend:latest > security-review/trivy-frontend.json 2>/dev/null || true
+	@echo "==> [3/6] Semgrep SAST"
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$$PWD:/src" returntocorp/semgrep:latest \
+	  semgrep --config=p/owasp-top-ten --config=p/typescript --config=p/nodejs \
+	  --config=p/jwt --config=p/secrets --json \
+	  --output=/src/security-review/semgrep.json --quiet \
+	  /src/backend/src /src/frontend/src || true
+	@echo "==> [4/6] Gitleaks secrets"
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$$PWD:/repo" zricethezav/gitleaks:latest \
+	  detect --source=/repo --report-path=/repo/security-review/gitleaks.json \
+	  --report-format=json --no-git --exit-code 0 || true
+	@echo "==> [5/6] HTTP saugumo antraštės"
+	curl -skI https://localhost > security-review/http-security-headers.txt 2>&1 || true
+	openssl s_client -connect localhost:443 -showcerts < /dev/null > security-review/openssl-tls-check.txt 2>&1 || true
+	@echo "==> [6/6] SHA-256 evidence hashes"
+	@cd security-review && for f in *.json *.txt; do \
+	  [ -f "$$f" ] && sha256sum "$$f" >> evidence-hashes.txt; \
+	done
+	@echo ""
+	@echo "==> Saugumo peržiūra baigta. Žr. security-review/ ataskaitas ir findings.md"
+	@echo "==> DAST (ZAP, testssl.sh, Nuclei) — atskirai LKT'ėje arba pen-test'e (žr. docs/atestacija/penetration-test-rekomendacijos.md)"
+
+security-test: ## Paleisti security regression test suite (backend/test/security/*)
+	$(COMPOSE) run --rm backend npm run test:e2e -- --testPathPattern=security
+
+atestacija: ## Sugeneruoti atestacijos PDF (reikalingas pandoc + xelatex)
+	@if ! command -v pandoc >/dev/null; then \
+	  echo "ERROR: pandoc nepasiekiamas. Įdiegti: apt install pandoc texlive-xetex"; exit 1; \
+	fi
+	pandoc docs/atestacija/saugumo-atestacijos-aktas.md \
+	       docs/atestacija/test-irodymu-katalogas.md \
+	       docs/atestacija/penetration-test-rekomendacijos.md \
+	       docs/atestacija/incident-readiness-cek.md \
+	       docs/atestacija/diegimo-saugumo-checklist.md \
+	  -o security-review/atestacija.pdf \
+	  --pdf-engine=xelatex -V mainfont="DejaVu Sans" -V geometry:margin=2cm --toc \
+	  --metadata title="MDM Sprendimo Saugumo Atestacijos Aktas" \
+	  --metadata author="UAB MASTERNODE" --metadata date="$$(date +%Y-%m-%d)"
 
 sbom: ## Sugeneruoti SBOM (CycloneDX) į docs/sbom.json
 	$(COMPOSE) run --rm backend npx -y @cyclonedx/cyclonedx-npm --output-file /app/docs/sbom.json

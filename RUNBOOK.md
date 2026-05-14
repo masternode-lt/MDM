@@ -377,3 +377,64 @@ SUPER_ADMIN paskyra **niekada nejungiama per SSO** (saugumo sluoksnis
 naudotinas kai Entra ID nepasiekiamas.
 
 Pilna SSO instrukcija — `docs/sso-setup.md`.
+
+---
+
+## 13. Saugumo peržiūra ir atestacija (Fazė 3)
+
+### 13.1 Pakartoti pilną saugumo peržiūrą
+
+```bash
+make security-review
+```
+
+Vykdo:
+- `npm audit` backend + frontend → `security-review/npm-audit-*.json`
+- Trivy container scan → `security-review/trivy-*.json`
+- Semgrep SAST → `security-review/semgrep.json`
+- Gitleaks secrets → `security-review/gitleaks.json`
+- HTTP headers + TLS → `security-review/http-security-headers.txt`, `openssl-tls-check.txt`
+- SHA-256 hashes → `security-review/evidence-hashes.txt`
+
+DAST (ZAP, testssl.sh pilnas, Nuclei) — Docker Desktop Windows host
+networking apribojimai; rekomenduojamas pen-test (žr.
+`docs/atestacija/penetration-test-rekomendacijos.md`).
+
+### 13.2 Paleisti security regression testus
+
+```bash
+make security-test
+```
+
+Paleidžia `backend/test/security/*` (32+ testai apie autentifikaciją,
+tenant izoliaciją, input validaciją, šifravimą, rate limiting, WORM,
+HTTP headers).
+
+### 13.3 Sugeneruoti atestacijos PDF
+
+```bash
+make atestacija
+```
+
+Reikalauja `pandoc` + `texlive-xetex`. Sujungia `docs/atestacija/*.md`
+į `security-review/atestacija.pdf`. Jei nepasiekiamas — atestacijos
+turinys lieka Markdown formate (žr. ADR-029).
+
+### 13.4 Findings peržiūra
+
+```bash
+less security-review/findings.md            # 13 detaliai dokumentuotų findings
+less security-review/ksra-validation-results.md  # 23 KSRA kontrolių rezultatai
+```
+
+### 13.5 Atestacijos dokumentai
+
+```
+docs/atestacija/
+  saugumo-atestacijos-aktas.md           # Oficialus atestacijos aktas (LT)
+  test-irodymu-katalogas.md              # Įrodymų registras su SHA-256
+  penetration-test-rekomendacijos.md     # Pen-test scoping LKT'i
+  incident-readiness-cek.md              # Incident response checklist
+  diegimo-saugumo-checklist.md           # Production diegimo dienos checklist
+  atestacija.pdf                         # (placeholder — žr. ADR-029)
+```
