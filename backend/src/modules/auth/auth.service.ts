@@ -66,6 +66,13 @@ export class AuthService {
     const subject = await this.resolveSubject(dto.email);
 
     if (!subject) {
+      // BUG-010: prieš metant 401, atliekam fake bcrypt verify, kad
+      // response time būtų lygus realiam login (anti-timing attack).
+      // ThrottlerGuard'as @Throttle({login:{limit:5,ttl:60s}}) jau gina IP lygyje.
+      await this.passwords.verify(
+        dto.password,
+        '$2b$10$0000000000000000000000.0000000000000000000000000000000000',
+      );
       await this.audit.log({
         action: AuditAction.LOGIN_FAILED,
         resourceType: 'auth',

@@ -41,8 +41,22 @@ export class HttpExceptionFilter implements ExceptionFilter {
         error = obj.error ?? exception.name;
       }
     } else if (exception instanceof Error) {
-      message = process.env.NODE_ENV === 'production' ? 'Vidinė serverio klaida' : exception.message;
-      this.logger.error(exception.stack ?? exception.message);
+      // Express body-parser PayloadTooLargeError — pateikia statusą per .status / .statusCode
+      const err = exception as Error & { status?: number; statusCode?: number; type?: string };
+      const errStatus = err.status ?? err.statusCode;
+      if (errStatus && typeof errStatus === 'number' && errStatus >= 400 && errStatus < 600) {
+        status = errStatus;
+        if (err.type === 'entity.too.large' || errStatus === 413) {
+          message = 'Užklausos kūnas per didelis';
+          error = 'Payload Too Large';
+        } else {
+          message = exception.message;
+          error = exception.name;
+        }
+      } else {
+        message = process.env.NODE_ENV === 'production' ? 'Vidinė serverio klaida' : exception.message;
+        this.logger.error(exception.stack ?? exception.message);
+      }
     }
 
     const body: ErrorBody = {

@@ -57,12 +57,20 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
     }),
     ThrottlerModule.forRootAsync({
       inject: [EnvService],
-      useFactory: (env: EnvService) => [
-        {
-          ttl: env.getNumber('THROTTLE_TTL_SEC', 60) * 1000,
-          limit: env.getNumber('THROTTLE_LIMIT', 100),
-        },
-      ],
+      useFactory: (env: EnvService) => ({
+        throttlers: [
+          {
+            name: 'default',
+            ttl: env.getNumber('THROTTLE_TTL_SEC', 60) * 1000,
+            limit: env.getNumber('THROTTLE_LIMIT', 100),
+          },
+          {
+            name: 'login',
+            ttl: 60_000,
+            limit: 5,
+          },
+        ],
+      }),
     }),
     TypeOrmModule.forRootAsync({
       inject: [EnvService],
