@@ -67,7 +67,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
           {
             name: 'login',
             ttl: 60_000,
-            limit: 5,
+            limit: env.getNumber('LOGIN_THROTTLE_LIMIT', 10),
           },
         ],
       }),

@@ -1,5 +1,6 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { DataSource } from 'typeorm';
 import Redis from 'ioredis';
@@ -7,6 +8,7 @@ import { EnvService } from '../../config/env.validation';
 import { Public } from '../../common/decorators/public.decorator';
 
 @ApiTags('health')
+@SkipThrottle({ default: true, login: true })
 @Controller()
 export class HealthController {
   private readonly redis: Redis;
